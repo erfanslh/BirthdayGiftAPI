@@ -51,6 +51,17 @@ dotnet user-secrets list
 - When done: list every file you changed, explain each change in one or two lines, and say how to verify it.
 - **Do not commit or push** unless explicitly asked. The developer reviews the diff and commits.
 
+## Test-first (TDD)
+
+Every feature or bug-fix ticket follows red → green:
+
+1. **Red:** first write tests for the behavior the ticket asks for, in `BirthdayApp.Tests/`. Run `dotnet test` and confirm the new tests **fail** for the expected reason (not a compile error or a broken setup). Show the failing output.
+2. **Green:** then change the production code until all tests pass. Do not edit or weaken the new tests just to make them pass; if a test turns out to be wrong, say so and explain the change.
+3. **Refactor** only while the tests stay green.
+
+- A bug fix starts with a test that reproduces the bug.
+- Tickets that change no behavior (docs, chore, ci, pure refactor) need no new failing test, but existing tests must still pass.
+
 ## Commit messages
 
 Format:
