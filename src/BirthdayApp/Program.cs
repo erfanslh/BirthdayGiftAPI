@@ -93,7 +93,16 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddDefaultTokenProviders();
 
 // AutoMapper Configs
-builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AutoMapperProfile>());
+var autoMapperLicenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+
+builder.Services.AddAutoMapper(cfg =>
+{
+    if (!string.IsNullOrWhiteSpace(autoMapperLicenseKey))
+    {
+        cfg.LicenseKey = autoMapperLicenseKey;
+    }
+    cfg.AddProfile<AutoMapperProfile>();
+});
 
 #region Configure JWT Authentication
 
@@ -109,11 +118,10 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        // Read Issuer and Audience from appsettings.json
-        ValidIssuer = builder.Configuration["JWT:Issuer"],
-        ValidAudience = builder.Configuration["JWT:Audience"],
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
 
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!)),
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
     };
 });
 

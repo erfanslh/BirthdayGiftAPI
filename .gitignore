@@ -1,15 +1,16 @@
-# Visual Studio cache
+# IDE
 .vs/
+.idea/
 *.user
 *.suo
 
-# Build outputs
+# Build and test outputs
 bin/
 obj/
+TestResults/
 
-# Sensitive configuration files 
-**/appsettings*.json
-**/appsettings.Development*.json
+# Secrets (appsettings*.json are tracked and must stay secret-free; secrets live in user-secrets)
 .env
+
 # Others
 *.log
