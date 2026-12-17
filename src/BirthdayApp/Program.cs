@@ -43,12 +43,10 @@ builder.Services.AddSwaggerGen(options =>
 
     options.AddSecurityDefinition("Bearer", new()
     {
-        Name="Authorization",
-        Type= Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
-        Description ="Enter 'Bearer' then [Space]  + Your JWT toekn, to identify yourself",
-        Scheme= "bearer",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
         BearerFormat = "JWT",
-        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Paste your JWT token only (without the 'Bearer ' prefix).",
     });
 
     options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
@@ -148,7 +146,22 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 #endregion
 
 builder.Services.AddAuthorization();
-builder.Services.AddControllers();
+
+#region CORS
+
+const string FrontendCorsPolicy = "Frontend";
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(FrontendCorsPolicy, policy =>
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
+#endregion
 
 var app = builder.Build();
 
@@ -164,6 +177,8 @@ app.UseHttpsRedirection();
 
 // ExceptionMiddleware
 app.UseMiddleware<ExceptionMiddleware>();
+
+app.UseCors(FrontendCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
