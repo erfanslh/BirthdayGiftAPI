@@ -14,6 +14,8 @@ Layers (one direction only):
 Controllers  →  Services  →  Repositories  →  ApplicationDbContext (EF Core)
 ```
 
+Repository layout: the API project is in `src/BirthdayApp/`, the tests are in `tests/BirthdayApp.Tests/`, and `BirthdayApp.sln` sits at the root. The folders below are relative to `src/BirthdayApp/`.
+
 | Folder | Holds |
 | --- | --- |
 | `Controllers/` | HTTP only: read the user id from claims, call a service, return a result. No business logic, no DbContext. |
@@ -31,14 +33,17 @@ Database: PostgreSQL via Docker (migration from SQL Server is ticket B-Postgres;
 
 ## Commands
 
+Run from the repository root:
+
 ```bash
-docker compose up -d                          # start PostgreSQL + Mailpit (after B-Compose)
-dotnet build
-dotnet run                                    # Swagger at /swagger
-dotnet test                                   # runs BirthdayApp.Tests via BirthdayApp.sln
-dotnet ef migrations add <PascalCaseName>
-dotnet ef database update
-dotnet user-secrets list
+docker compose up -d                                              # start PostgreSQL + Mailpit (after B-Compose)
+dotnet build                                                      # builds BirthdayApp.sln
+dotnet run --project src/BirthdayApp                              # Swagger at /swagger
+dotnet test                                                       # runs tests/BirthdayApp.Tests via BirthdayApp.sln
+dotnet ef migrations add <PascalCaseName> --project src/BirthdayApp
+dotnet ef migrations list --project src/BirthdayApp
+dotnet ef database update --project src/BirthdayApp
+dotnet user-secrets list --project src/BirthdayApp
 ```
 
 ## Workflow
@@ -55,7 +60,7 @@ dotnet user-secrets list
 
 Every feature or bug-fix ticket follows red → green:
 
-1. **Red:** first write tests for the behavior the ticket asks for, in `BirthdayApp.Tests/`. Run `dotnet test` and confirm the new tests **fail** for the expected reason (not a compile error or a broken setup). Show the failing output.
+1. **Red:** first write tests for the behavior the ticket asks for, in `tests/BirthdayApp.Tests/`. Run `dotnet test` and confirm the new tests **fail** for the expected reason (not a compile error or a broken setup). Show the failing output.
 2. **Green:** then change the production code until all tests pass. Do not edit or weaken the new tests just to make them pass; if a test turns out to be wrong, say so and explain the change.
 3. **Refactor** only while the tests stay green.
 
