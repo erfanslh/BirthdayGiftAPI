@@ -1,0 +1,239 @@
+using AutoMapper;
+using AwesomeAssertions;
+using BirthdayApp.DTO;
+using BirthdayApp.Model;
+using BirthdayApp.Repository;
+using BirthdayApp.Services;
+using NSubstitute;
+
+namespace BirthdayApp.Tests.Services
+{
+    public class WishListServiceTests
+    {
+        private const string OwnerId = "owner";
+        private const string FriendId = "friend";
+        private const string StrangerId = "stranger";
+        private const int WishId = 1;
+
+        private readonly IMapper _mapper = Substitute.For<IMapper>();
+        private readonly IWishListRepository _wishRepository = Substitute.For<IWishListRepository>();
+        private readonly IFriendshipRepository _friendshipRepository = Substitute.For<IFriendshipRepository>();
+        private readonly WishListService _service;
+
+        public WishListServiceTests()
+        {
+            _service = new WishListService(_mapper, _wishRepository, _friendshipRepository);
+        }
+
+        private static WishList CreateWish(bool isBooked = false, string? bookedByUser = null) => new()
+        {
+            Id = WishId,
+            Title = "Book",
+            OwnerId = OwnerId,
+            IsBooked = isBooked,
+            BookedByUser = bookedByUser
+        };
+
+        private static UpdateWishListDTO CreateUpdateDto() => new() { Title = "New title" };
+
+        #region Update
+
+        [Fact]
+        public async Task UpdateAsync_throws_when_wish_not_found()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+
+            var act = () => _service.UpdateAsync(WishId, OwnerId, CreateUpdateDto());
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UpdateAsync_throws_when_user_is_not_owner()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            var act = () => _service.UpdateAsync(WishId, StrangerId, CreateUpdateDto());
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().Update(Arg.Any<WishList>());
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UpdateAsync_saves_when_user_is_owner()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            await _service.UpdateAsync(WishId, OwnerId, CreateUpdateDto());
+
+            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        #endregion
+
+        #region Delete
+
+        [Fact]
+        public async Task DeleteAsync_throws_when_wish_not_found()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+
+            var act = () => _service.DeleteAsync(WishId, OwnerId);
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
+        }
+
+        [Fact]
+        public async Task DeleteAsync_throws_when_user_is_not_owner()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            var act = () => _service.DeleteAsync(WishId, StrangerId);
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task DeleteAsync_removes_and_saves_when_user_is_owner()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await _service.DeleteAsync(WishId, OwnerId);
+
+            await _wishRepository.Received(1).Remove(wish);
+            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        #endregion
+
+        #region GetById
+
+        [Fact]
+        public async Task GetByIdAsync_throws_when_wish_not_found()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+
+            var act = () => _service.GetByIdAsync(WishId, OwnerId);
+
+            await act.Should().ThrowAsync<Exception>();
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_throws_when_user_is_not_owner()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            var act = () => _service.GetByIdAsync(WishId, StrangerId);
+
+            await act.Should().ThrowAsync<Exception>();
+        }
+
+        #endregion
+
+        #region ViewFriendsWishList
+
+        [Fact]
+        public async Task ViewFriendsWishList_throws_when_users_are_not_friends()
+        {
+            _friendshipRepository.IsFriend(OwnerId, StrangerId).Returns(false);
+
+            var act = () => _service.ViewFriendsWishList(OwnerId, StrangerId);
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().ViewFriendsWishList(Arg.Any<string>());
+        }
+
+        [Fact]
+        public async Task ViewFriendsWishList_returns_wishes_when_users_are_friends()
+        {
+            var wishes = new List<WishList> { CreateWish() };
+            var dtos = new List<WishListDTO> { new() { Id = WishId, Title = "Book", OwnerId = OwnerId } };
+            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+            _wishRepository.ViewFriendsWishList(OwnerId).Returns(wishes);
+            _mapper.Map<IEnumerable<WishListDTO>>(wishes).Returns(dtos);
+
+            var result = await _service.ViewFriendsWishList(OwnerId, FriendId);
+
+            result.Should().BeEquivalentTo(dtos);
+        }
+
+        #endregion
+
+        #region Book
+
+        [Fact]
+        public async Task BookWishAsync_throws_when_wish_not_found()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+
+            var act = () => _service.BookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowAsync<Exception>();
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_throws_when_owner_books_own_wish()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            var act = () => _service.BookWishAsync(WishId, OwnerId);
+
+            await act.Should().ThrowAsync<Exception>();
+            wish.IsBooked.Should().BeFalse();
+            await _friendshipRepository.DidNotReceive().IsFriend(Arg.Any<string>(), Arg.Any<string>());
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_throws_when_users_are_not_friends()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+            _friendshipRepository.IsFriend(OwnerId, StrangerId).Returns(false);
+
+            var act = () => _service.BookWishAsync(WishId, StrangerId);
+
+            await act.Should().ThrowAsync<Exception>();
+            wish.IsBooked.Should().BeFalse();
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_throws_when_wish_is_already_booked()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: "other-friend");
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+
+            var act = () => _service.BookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowAsync<Exception>();
+            wish.BookedByUser.Should().Be("other-friend");
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_books_wish_for_friend_and_saves()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+
+            await _service.BookWishAsync(WishId, FriendId);
+
+            wish.IsBooked.Should().BeTrue();
+            wish.BookedByUser.Should().Be(FriendId);
+            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        #endregion
+    }
+}
