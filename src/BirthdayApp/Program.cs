@@ -186,3 +186,6 @@ app.UseAuthorization();
 app.MapControllers();
 app.Run();
 
+// Makes the generated Program class visible to WebApplicationFactory<Program> in the test project.
+public partial class Program { }
+

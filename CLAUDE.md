@@ -39,7 +39,7 @@ Run from the repository root:
 docker compose up -d                                              # start PostgreSQL + Mailpit (needs .env, copy from .env.example)
 dotnet build                                                      # builds BirthdayApp.sln
 dotnet run --project src/BirthdayApp                              # Swagger at /swagger
-dotnet test                                                       # runs tests/BirthdayApp.Tests via BirthdayApp.sln
+dotnet test                                                       # runs tests/BirthdayApp.Tests via BirthdayApp.sln (Docker must be running)
 dotnet ef migrations add <PascalCaseName> --project src/BirthdayApp
 dotnet ef migrations list --project src/BirthdayApp
 dotnet ef database update --project src/BirthdayApp
@@ -65,6 +65,7 @@ Every feature or bug-fix ticket follows red → green:
 3. **Refactor** only while the tests stay green.
 
 - A bug fix starts with a test that reproduces the bug.
+- Unit tests (fakes, no database) go next to the code they test (`Services/`, `FluentValidation/`, `Options/`). Tests that need a real database go in `Repository/`; HTTP tests against the running API go in `Integration/`. Both join `[Collection(DatabaseCollection.Name)]`, call `PostgresFixture.ResetDatabaseAsync()` before each test, and HTTP tests use `BirthdayApiFactory` (`CreateUserAsync`, `CreateClientFor(user)`). Docker must be running.
 - Tickets that change no behavior (docs, chore, ci, pure refactor) need no new failing test, but existing tests must still pass.
 
 ## Commit messages
