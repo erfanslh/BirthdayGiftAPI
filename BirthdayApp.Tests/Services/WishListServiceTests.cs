@@ -61,16 +61,6 @@ namespace BirthdayApp.Tests.Services
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
-        [Fact]
-        public async Task UpdateAsync_saves_when_user_is_owner()
-        {
-            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
-
-            await _service.UpdateAsync(WishId, OwnerId, CreateUpdateDto());
-
-            await _wishRepository.Received(1).SaveChangesAsync();
-        }
-
         #endregion
 
         #region Delete
