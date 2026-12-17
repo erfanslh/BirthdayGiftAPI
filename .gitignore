@@ -10,5 +10,6 @@ obj/
 # Sensitive configuration files 
 **/appsettings*.json
 **/appsettings.Development*.json
+.env
 # Others
 *.log
