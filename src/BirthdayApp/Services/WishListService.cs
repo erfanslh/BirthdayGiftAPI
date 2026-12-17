@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using BirthdayApp.DTO;
+using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using System.Data;
@@ -34,19 +35,25 @@ namespace BirthdayApp.Services
         public async Task<WishListDTO> BookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
-            if (bookWish == null || bookWish.IsBooked==true)
+            if (bookWish == null)
             {
-                throw new Exception($"The Item that you requested {bookWish?.Title} is already booked by another person");
+                throw new NotFoundException($"The item with id: {id} could not be found");
             }
+            // Surprise rule: the owner check comes before the booked check, so the owner always
+            // gets the same answer and never learns whether a friend booked the wish.
             if (bookedByUser == bookWish.OwnerId)
             {
-                throw new Exception($"You can not book your wish Item.");
+                throw new ForbiddenException("You can not book your wish Item.");
             }
 
             var checkFriend = await _friendshipRepository.IsFriend(bookWish.OwnerId, bookedByUser);
             if (checkFriend != true)
             {
-                throw new Exception($"You have no friendship with user {bookWish.OwnerId} please send a friend request to view his/her wishlist");
+                throw new ForbiddenException($"You have no friendship with user {bookWish.OwnerId} please send a friend request to view his/her wishlist");
+            }
+            if (bookWish.IsBooked)
+            {
+                throw new ConflictException($"The Item that you requested {bookWish.Title} is already booked by another person");
             }
             bookWish.IsBooked = true;
             bookWish.BookedByUser = bookedByUser;
@@ -61,11 +68,11 @@ namespace BirthdayApp.Services
             var bookWish = await _wishRepository.GetByIdAsync(id);
             if (bookWish == null || bookWish.IsBooked == false)
             {
-                throw new Exception($"The item with id: {id} is not booked or could not be found");
+                throw new NotFoundException($"The item with id: {id} is not booked or could not be found");
             }
             if (bookedByUser != bookWish.OwnerId)
             {
-                throw new Exception("You have not booked this item");
+                throw new ForbiddenException("You have not booked this item");
             }
 
             bookWish.IsBooked = false;
@@ -82,7 +89,7 @@ namespace BirthdayApp.Services
             var findWish = await _wishRepository.GetByIdAsync(id);
             if (findWish == null || findWish.OwnerId != userid)
             {
-                throw new Exception($"There is no WishItem with ID: {id} for User: {userid}.");
+                throw new NotFoundException($"There is no WishItem with ID: {id} for User: {userid}.");
             }
             await _wishRepository.Remove(findWish);
             await _wishRepository.SaveChangesAsync();
@@ -95,7 +102,7 @@ namespace BirthdayApp.Services
             var findId = await _wishRepository.GetByIdAsync(id);
             if (findId == null || findId.OwnerId != userid)
             {
-                throw new Exception($"A wishlist with id: {id} could not be found");
+                throw new NotFoundException($"A wishlist with id: {id} could not be found");
             }
             return _mapper.Map<WishListDTO>(findId);
         }
@@ -109,9 +116,13 @@ namespace BirthdayApp.Services
         public async Task<WishListDTO> UpdateAsync(int id, string userid, UpdateWishListDTO updateDto)
         {
             var wishList = await _wishRepository.GetByIdAsync(id);
-            if (wishList == null || wishList.OwnerId != userid)
+            if (wishList == null)
             {
-                throw new UnauthorizedAccessException("You can't update this item.");
+                throw new NotFoundException($"The item with id: {id} could not be found");
+            }
+            if (wishList.OwnerId != userid)
+            {
+                throw new ForbiddenException("You can't update this item.");
             }
 
             await _wishRepository.Update(wishList);
@@ -124,12 +135,12 @@ namespace BirthdayApp.Services
             var checkFriendship = await _friendshipRepository.IsFriend(friendId, userid);
             if (checkFriendship != true)
             {
-                throw new Exception($"You have no friendship with user {friendId} please send a friend request to view his/her wishlist");
+                throw new ForbiddenException($"You have no friendship with user {friendId} please send a friend request to view his/her wishlist");
             }
             var getFriendList = await _wishRepository.ViewFriendsWishList(friendId);
             if (getFriendList == null)
             {
-                throw new Exception($"There is no wishlist for user {friendId}");
+                throw new NotFoundException($"There is no wishlist for user {friendId}");
             }
             return _mapper.Map<IEnumerable<WishListDTO>>(getFriendList);
         }

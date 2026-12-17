@@ -146,6 +146,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 #endregion
 
 builder.Services.AddAuthorization();
+builder.Services.AddProblemDetails();
 
 #region CORS
 
@@ -166,6 +167,9 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+// ExceptionMiddleware runs first so it catches errors from every later middleware.
+app.UseMiddleware<ExceptionMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -173,10 +177,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-
-// ExceptionMiddleware
-app.UseMiddleware<ExceptionMiddleware>();
 
 app.UseCors(FrontendCorsPolicy);
 

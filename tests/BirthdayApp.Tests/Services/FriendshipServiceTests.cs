@@ -1,5 +1,6 @@
 using AutoMapper;
 using AwesomeAssertions;
+using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Services;
@@ -40,7 +41,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.AcceptAsync(1);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
 
         [Theory]
@@ -54,7 +55,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.AcceptAsync(1);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ConflictException>();
             friendship.Status.Should().Be(status);
             await _repository.DidNotReceive().SaveChangesAsync();
         }
@@ -79,7 +80,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.DeclineAsync(1);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
 
         [Theory]
@@ -93,7 +94,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.DeclineAsync(1);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ConflictException>();
             friendship.Status.Should().Be(status);
             await _repository.DidNotReceive().SaveChangesAsync();
         }
@@ -118,7 +119,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.UndoRequestAsync(RequesterId, ReceiverId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _repository.DidNotReceive().Remove(Arg.Any<int>());
         }
 
@@ -132,7 +133,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.UndoRequestAsync(RequesterId, ReceiverId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ConflictException>();
             await _repository.DidNotReceive().Remove(Arg.Any<int>());
         }
 
@@ -154,7 +155,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.Unfriend(RequesterId, ReceiverId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _repository.DidNotReceive().Remove(Arg.Any<int>());
         }
 

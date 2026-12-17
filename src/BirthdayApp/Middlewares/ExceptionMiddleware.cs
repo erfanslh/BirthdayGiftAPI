@@ -1,15 +1,21 @@
-﻿using Microsoft.AspNetCore.Http;
-using System.Net;
-using System.Text.Json;
+﻿using BirthdayApp.Exceptions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BirthdayApp.Middlewares
 {
+    /// <summary>
+    /// Turns exceptions into ProblemDetails responses: known exception types get their status code
+    /// and message; anything else becomes a generic 500 so internal details never reach the client.
+    /// </summary>
     public class ExceptionMiddleware
     {
+        private const string GenericErrorMessage = "An unexpected error occurred.";
+
         private readonly RequestDelegate _next;
         private readonly ILogger<ExceptionMiddleware> _logger;
 
-        public ExceptionMiddleware(RequestDelegate next , ILogger<ExceptionMiddleware> logger)
+        public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
         {
             _next = next;
             _logger = logger;
@@ -23,43 +29,57 @@ namespace BirthdayApp.Middlewares
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Something went wrong: {ex.Message}");
-                await HandleExceptionAsync(httpContext, ex);
+                if (httpContext.Response.HasStarted)
+                {
+                    _logger.LogError(ex, "Unhandled exception after the response started for {Method} {Path}",
+                        httpContext.Request.Method, httpContext.Request.Path);
+                    throw;
+                }
+
+                await WriteProblemDetailsAsync(httpContext, ex);
             }
         }
 
-        private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+        private async Task WriteProblemDetailsAsync(HttpContext httpContext, Exception exception)
         {
-            context.Response.ContentType = "application/json";
-            var statusCode = (int)HttpStatusCode.InternalServerError;
-            var message = "Internal Server Error.";
+            var statusCode = MapStatusCode(exception);
+            var isKnown = statusCode != StatusCodes.Status500InternalServerError;
 
-            // Customize error handling based on specific exceptions if needed
-            if (exception is KeyNotFoundException)
+            if (isKnown)
             {
-                statusCode = (int)HttpStatusCode.NotFound;
-                message = exception.Message;
-            }
-            else if (exception is UnauthorizedAccessException)
-            {
-                statusCode = (int)HttpStatusCode.Unauthorized;
-                message = "Unauthorized.";
+                _logger.LogInformation("Request {Method} {Path} failed with {StatusCode}: {Message}",
+                    httpContext.Request.Method, httpContext.Request.Path, statusCode, exception.Message);
             }
             else
             {
-                message = exception.Message;
+                _logger.LogError(exception, "Unhandled exception for {Method} {Path}",
+                    httpContext.Request.Method, httpContext.Request.Path);
             }
 
-            context.Response.StatusCode = statusCode;
+            httpContext.Response.Clear();
+            httpContext.Response.StatusCode = statusCode;
 
-            var result = JsonSerializer.Serialize(new
+            var problemDetailsService = httpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+            await problemDetailsService.WriteAsync(new ProblemDetailsContext
             {
-                StatusCode = statusCode,
-                Message = message
+                HttpContext = httpContext,
+                Exception = exception,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = statusCode,
+                    Detail = isKnown ? exception.Message : GenericErrorMessage,
+                    Instance = httpContext.Request.Path
+                }
             });
-
-            return context.Response.WriteAsync(result);
         }
 
+        private static int MapStatusCode(Exception exception) => exception switch
+        {
+            NotFoundException => StatusCodes.Status404NotFound,
+            ForbiddenException => StatusCodes.Status403Forbidden,
+            ConflictException => StatusCodes.Status409Conflict,
+            BadRequestException => StatusCodes.Status400BadRequest,
+            _ => StatusCodes.Status500InternalServerError
+        };
     }
 }
