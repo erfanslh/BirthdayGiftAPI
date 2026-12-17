@@ -37,6 +37,8 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new() { Title = "Birthday APP", Version = "v1" });
 
+    options.MapType<DateOnly>(() => new Microsoft.OpenApi.Models.OpenApiSchema { Type = "string", Format = "date" });
+
     options.AddSecurityDefinition("Bearer", new()
     {
         Name="Authorization",
@@ -64,7 +66,16 @@ builder.Services.AddSwaggerGen(options =>
 });
 #endregion
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("ApiBirthdayApp")));
+var connectionString = builder.Configuration.GetConnectionString("Default");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string 'Default' is missing or empty.");
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 //Friendship  -  Repository and Service
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
