@@ -36,7 +36,7 @@ Database: PostgreSQL via Docker (migration from SQL Server is ticket B-Postgres;
 Run from the repository root:
 
 ```bash
-docker compose up -d                                              # start PostgreSQL + Mailpit (after B-Compose)
+docker compose up -d                                              # start PostgreSQL + Mailpit (needs .env, copy from .env.example)
 dotnet build                                                      # builds BirthdayApp.sln
 dotnet run --project src/BirthdayApp                              # Swagger at /swagger
 dotnet test                                                       # runs tests/BirthdayApp.Tests via BirthdayApp.sln
