@@ -1,0 +1,106 @@
+# CLAUDE.md — BirthdayGiftAPI
+
+Instructions for coding agents (Claude Code) working in this repository. Read this file fully before any change.
+
+## Project
+
+ASP.NET Core 8 Web API for a birthday wishlist app: users add wishes, friends see them and book a gift so nobody buys the same thing twice.
+
+**The surprise rule (core product rule):** the owner of a wish must never be able to find out whether it is booked or by whom — not through a field, an error message, a count, a sort order or any other side channel.
+
+Layers (one direction only):
+
+```
+Controllers  →  Services  →  Repositories  →  ApplicationDbContext (EF Core)
+```
+
+| Folder | Holds |
+| --- | --- |
+| `Controllers/` | HTTP only: read the user id from claims, call a service, return a result. No business logic, no DbContext. |
+| `Services/` | Business rules and authorization checks ("is this user allowed to do this?"). |
+| `Repository/` | Data access only. No business rules. |
+| `Model/` | EF Core entities. Never returned from the API. |
+| `DTO/` | Request and response shapes. Every endpoint uses DTOs. |
+| `AutoMapper/` | Mapping profiles between entities and DTOs. |
+| `FluentValidation/` | Input validators for request DTOs. |
+| `Middlewares/` | Cross-cutting HTTP concerns (error handling). |
+| `Migrations/` | EF Core migrations (generated, see rules below). |
+
+Stack: .NET 8, EF Core 9, ASP.NET Core Identity, JWT bearer auth, AutoMapper, FluentValidation, Swagger.
+Database: PostgreSQL via Docker (migration from SQL Server is ticket B-Postgres; until it is merged the code still uses SQL Server).
+
+## Commands
+
+```bash
+docker compose up -d                          # start PostgreSQL + Mailpit (after B-Compose)
+dotnet build
+dotnet run                                    # Swagger at /swagger
+dotnet test                                   # once a test project exists
+dotnet ef migrations add <PascalCaseName>
+dotnet ef database update
+dotnet user-secrets list
+```
+
+## Workflow
+
+- Work on **exactly one ticket at a time**. The ticket key (e.g. `B-Postgres`) is given in the task. Only change what that ticket needs.
+- Ticket keys look like `B-<ShortName>`. The GitHub issue number is separate (e.g. `B-Postgres` = issue #2).
+- **Branch name = ticket key**, created from `main`: `B-Postgres`.
+- If you notice a bug or improvement outside the ticket, **do not fix it**. List it at the end of your answer so it can become its own ticket.
+- Before adding, removing or upgrading a NuGet package, ask first and say why.
+- When done: list every file you changed, explain each change in one or two lines, and say how to verify it.
+- **Do not commit or push** unless explicitly asked. The developer reviews the diff and commits.
+
+## Commit messages
+
+Format:
+
+```
+<type>: <TICKET>. <message>
+```
+
+Examples:
+
+```
+refactor: B-Postgres. switch EF Core provider to Npgsql
+chore: B-Compose. add docker-compose with postgres and mailpit
+fix: B-RegisterErrors. return 400 with identity errors on failed registration
+docs: B-AgentRules. add CLAUDE.md with agent rules
+```
+
+- `type` is one of: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `ci`, `build`, `perf`.
+- `message`: imperative, lowercase, no period at the end, whole line ≤ 72 characters.
+- One logical change per commit. Pull request titles use the same format; PR description contains `Closes #<issue number>`.
+
+## Code rules
+
+- Async all the way (`async`/`await`, `...Async` method names). No `.Result` or `.Wait()`.
+- The current user id always comes from the JWT claims (`ClaimTypes.NameIdentifier`), never from the request body or route.
+- Authorization checks (owner, receiver, booker, friend) live in services, and every one of them needs a test once tests exist.
+- Return DTOs, never entities. A DTO for the owner of a wish must not contain booking fields at all (surprise rule).
+- Repositories return `null` when something is not found; services decide what that means. `SaveChangesAsync` is called in services.
+- Validate request DTOs with FluentValidation, not with ad-hoc checks in controllers.
+- Errors: throw specific exceptions that the error middleware maps to correct status codes (400/401/403/404/409). Do not throw plain `Exception` in new code.
+- Follow the existing naming and folder structure. No new architectural patterns without asking.
+- Keep methods small and readable; no commented-out code.
+
+## Database and migrations
+
+- Never edit or delete a migration that is already in `main`, except inside ticket B-Postgres (fresh `InitialCreate`).
+- Generate migrations with `dotnet ef migrations add`; never hand-write them. Use a descriptive PascalCase name.
+- Do not run `dotnet ef database drop` or anything that deletes data without asking.
+
+## Secrets and configuration
+
+- **Never** write a secret into any tracked file: JWT key, connection strings with passwords, SMTP passwords, AutoMapper license key, Google client secrets.
+- Secrets live in `dotnet user-secrets` locally and in `.env` for Docker (`.env` is git-ignored; `.env.example` holds placeholders).
+- `appsettings.json` contains structure and non-secret defaults only; `appsettings.Development.json` contains local, non-secret values.
+- Before finishing, check your diff for anything that looks like a key, token or password.
+
+## Definition of done
+
+- The ticket's acceptance criteria are met.
+- `dotnet build` passes with no new warnings.
+- Tests pass and new behavior has a test (once the test project exists).
+- Swagger still loads and the changed endpoints work there.
+- No secrets in the diff; no changes outside the ticket.
