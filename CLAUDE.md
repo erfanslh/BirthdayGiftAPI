@@ -35,7 +35,7 @@ Database: PostgreSQL via Docker (migration from SQL Server is ticket B-Postgres;
 docker compose up -d                          # start PostgreSQL + Mailpit (after B-Compose)
 dotnet build
 dotnet run                                    # Swagger at /swagger
-dotnet test                                   # once a test project exists
+dotnet test                                   # runs BirthdayApp.Tests via BirthdayApp.sln
 dotnet ef migrations add <PascalCaseName>
 dotnet ef database update
 dotnet user-secrets list
@@ -87,7 +87,7 @@ docs: B-AgentRules. add CLAUDE.md with agent rules
 
 - Async all the way (`async`/`await`, `...Async` method names). No `.Result` or `.Wait()`.
 - The current user id always comes from the JWT claims (`ClaimTypes.NameIdentifier`), never from the request body or route.
-- Authorization checks (owner, receiver, booker, friend) live in services, and every one of them needs a test once tests exist.
+- Authorization checks (owner, receiver, booker, friend) live in services, and every one of them needs a test.
 - Return DTOs, never entities. A DTO for the owner of a wish must not contain booking fields at all (surprise rule).
 - Repositories return `null` when something is not found; services decide what that means. `SaveChangesAsync` is called in services.
 - Validate request DTOs with FluentValidation, not with ad-hoc checks in controllers.
@@ -112,6 +112,6 @@ docs: B-AgentRules. add CLAUDE.md with agent rules
 
 - The ticket's acceptance criteria are met.
 - `dotnet build` passes with no new warnings.
-- Tests pass and new behavior has a test (once the test project exists).
+- Tests pass and new behavior has a test.
 - Swagger still loads and the changed endpoints work there.
 - No secrets in the diff; no changes outside the ticket.
