@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore BirthdayApp.sln
+
+      - name: Build (warnings are errors)
+        run: dotnet build BirthdayApp.sln --configuration Release --no-restore -warnaserror
+
+      - name: Test
+        run: dotnet test BirthdayApp.sln --configuration Release --no-build --verbosity normal
