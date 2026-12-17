@@ -1,9 +1,11 @@
 ﻿using AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Model;
+using BirthdayApp.Options;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Security.Cryptography.Xml;
 using System.IdentityModel.Tokens.Jwt;
@@ -18,15 +20,15 @@ namespace BirthdayApp.Controller
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly IConfiguration _config;
+        private readonly JwtOptions _jwtOptions;
         private readonly IMapper _mapper;
 
-        public AuthControllers(UserManager<ApplicationUser> userManager, 
-            SignInManager<ApplicationUser> signInManager, IConfiguration config, IMapper mapper)
+        public AuthControllers(UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager, IOptions<JwtOptions> jwtOptions, IMapper mapper)
         {
             _userManager = userManager;
             _signInManager = signInManager;
-            _config = config;
+            _jwtOptions = jwtOptions.Value;
             _mapper = mapper;
         }
 
@@ -78,17 +80,17 @@ namespace BirthdayApp.Controller
             };
 
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.Key));
 
             var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-            // Create Token : 
+            // Create Token :
 
             var token = new JwtSecurityToken
-                    (issuer: _config["Jwt:Issuer"],
-                    audience: _config["Jwt:Audience"],
+                    (issuer: _jwtOptions.Issuer,
+                    audience: _jwtOptions.Audience,
                     claims: claims,
-                    expires: DateTime.UtcNow.AddDays(7),
+                    expires: DateTime.UtcNow.AddMinutes(_jwtOptions.ExpiryMinutes),
                     signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
