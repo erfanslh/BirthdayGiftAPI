@@ -1,6 +1,7 @@
 using AutoMapper;
 using AwesomeAssertions;
 using BirthdayApp.DTO;
+using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Services;
@@ -45,7 +46,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.UpdateAsync(WishId, OwnerId, CreateUpdateDto());
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -56,7 +57,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.UpdateAsync(WishId, StrangerId, CreateUpdateDto());
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
             await _wishRepository.DidNotReceive().Update(Arg.Any<WishList>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
@@ -72,7 +73,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.DeleteAsync(WishId, OwnerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
         }
 
@@ -83,7 +84,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.DeleteAsync(WishId, StrangerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
@@ -111,7 +112,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.GetByIdAsync(WishId, OwnerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
 
         [Fact]
@@ -121,7 +122,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.GetByIdAsync(WishId, StrangerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
 
         #endregion
@@ -135,7 +136,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.ViewFriendsWishList(OwnerId, StrangerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
             await _wishRepository.DidNotReceive().ViewFriendsWishList(Arg.Any<string>());
         }
 
@@ -164,7 +165,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.BookWishAsync(WishId, FriendId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -176,9 +177,26 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.BookWishAsync(WishId, OwnerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeFalse();
             await _friendshipRepository.DidNotReceive().IsFriend(Arg.Any<string>(), Arg.Any<string>());
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_owner_gets_the_same_error_whether_or_not_the_wish_is_booked()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish(isBooked: false));
+            var unbooked = await FluentActions
+                .Awaiting(() => _service.BookWishAsync(WishId, OwnerId))
+                .Should().ThrowExactlyAsync<ForbiddenException>();
+
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish(isBooked: true, bookedByUser: FriendId));
+            var booked = await FluentActions
+                .Awaiting(() => _service.BookWishAsync(WishId, OwnerId))
+                .Should().ThrowExactlyAsync<ForbiddenException>();
+
+            booked.Which.Message.Should().Be(unbooked.Which.Message);
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -191,7 +209,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.BookWishAsync(WishId, StrangerId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeFalse();
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
@@ -205,7 +223,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.BookWishAsync(WishId, FriendId);
 
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowExactlyAsync<ConflictException>();
             wish.BookedByUser.Should().Be("other-friend");
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
