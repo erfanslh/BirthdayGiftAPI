@@ -66,7 +66,16 @@ builder.Services.AddSwaggerGen(options =>
 });
 #endregion
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+var connectionString = builder.Configuration.GetConnectionString("Default");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string 'Default' is missing or empty.");
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 //Friendship  -  Repository and Service
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
