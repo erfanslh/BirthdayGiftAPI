@@ -13,5 +13,6 @@
         public string OwnerName { get; set; } = null!;
         public DateOnly OwnerBirthDate { get; set; }
         public bool RemovedByOwner { get; set; }
+        public bool UpdatedAfterYouBooked { get; set; }
     }
 }

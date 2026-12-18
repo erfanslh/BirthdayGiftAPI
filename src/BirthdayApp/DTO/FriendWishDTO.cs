@@ -12,5 +12,7 @@
         public string? Link { get; set; }
         public bool IsBooked { get; set; }
         public bool BookedByMe { get; set; }
+        // true only for the booker, when the owner changed the wish after it was booked
+        public bool UpdatedAfterYouBooked { get; set; }
     }
 }

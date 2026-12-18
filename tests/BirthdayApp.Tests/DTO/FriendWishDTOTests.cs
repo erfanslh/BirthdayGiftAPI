@@ -10,7 +10,7 @@ namespace BirthdayApp.Tests.DTO
         public void Friend_dto_never_says_who_booked()
         {
             typeof(FriendWishDTO).GetProperties().Select(p => p.Name)
-                .Should().BeEquivalentTo("Id", "Title", "Description", "Link", "IsBooked", "BookedByMe");
+                .Should().BeEquivalentTo("Id", "Title", "Description", "Link", "IsBooked", "BookedByMe", "UpdatedAfterYouBooked");
         }
 
         [Theory]
