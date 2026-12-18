@@ -77,15 +77,13 @@ namespace BirthdayApp.Repository
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> IsFriend(string requesterId, string receiverId)
+        public async Task<bool> IsFriendAsync(string userId, string otherUserId)
         {
-            var friend = await _context.Friendships.Where(x=> (x.RequesterId == requesterId || x.RequesterId == receiverId) && (x.ReceiverId == receiverId || x.ReceiverId == requesterId) && x.Status == FriendshipStatus.Accepted).FirstOrDefaultAsync();
-            if (friend is null)
-            {
-                return false;
-            }
-            return true;
-            
+            return await _context.Friendships.AnyAsync(x =>
+                ((x.RequesterId == userId && x.ReceiverId == otherUserId) ||
+                 (x.RequesterId == otherUserId && x.ReceiverId == userId)) &&
+                x.RequesterId != x.ReceiverId &&
+                x.Status == FriendshipStatus.Accepted);
         }
     }
 }

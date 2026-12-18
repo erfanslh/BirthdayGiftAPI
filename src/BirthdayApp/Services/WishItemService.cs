@@ -46,7 +46,7 @@ namespace BirthdayApp.Services
                 throw new ForbiddenException("You can not book your wish Item.");
             }
 
-            var checkFriend = await _friendshipRepository.IsFriend(bookWish.OwnerId, bookedByUser);
+            var checkFriend = await _friendshipRepository.IsFriendAsync(bookWish.OwnerId, bookedByUser);
             if (checkFriend != true)
             {
                 throw new ForbiddenException($"You have no friendship with user {bookWish.OwnerId} please send a friend request to view his/her wishlist");
@@ -132,7 +132,7 @@ namespace BirthdayApp.Services
 
         public async Task<IEnumerable<WishItemDTO>> ViewFriendsWishList(string friendId, string userid)
         {
-            var checkFriendship = await _friendshipRepository.IsFriend(friendId, userid);
+            var checkFriendship = await _friendshipRepository.IsFriendAsync(friendId, userid);
             if (checkFriendship != true)
             {
                 throw new ForbiddenException($"You have no friendship with user {friendId} please send a friend request to view his/her wishlist");
