@@ -16,13 +16,12 @@ namespace BirthdayApp.Repository
             return friendship;
         }
 
-        public async Task<Friendship?> AcceptedFriendshipAsync(string requesterId, string receiverId)
+        public async Task<Friendship?> AcceptedFriendshipAsync(string userId, string otherUserId)
         {
-            return await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == requesterId && x.ReceiverId == receiverId && x.Status == FriendshipStatus.Accepted);
-        }
-        public async Task<Friendship?> PendingRequestAsync(string requsterId, string receiverId)
-        {
-            return await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == requsterId && x.ReceiverId == receiverId && x.Status == FriendshipStatus.Pending);
+            return await _context.Friendships.FirstOrDefaultAsync(x =>
+                ((x.RequesterId == userId && x.ReceiverId == otherUserId) ||
+                 (x.RequesterId == otherUserId && x.ReceiverId == userId)) &&
+                x.Status == FriendshipStatus.Accepted);
         }
 
         public async Task<Friendship?> GetByIdAsync(int id)
