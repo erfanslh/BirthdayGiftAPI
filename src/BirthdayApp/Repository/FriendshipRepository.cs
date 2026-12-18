@@ -19,12 +19,7 @@ namespace BirthdayApp.Repository
 
         public async Task<Friendship?> AcceptedFriendshipAsync(string requesterId, string receiverId)
         {
-            var friendship = await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == requesterId && x.ReceiverId == receiverId && x.Status == FriendshipStatus.Accepted);
-            if (friendship is null)
-            {
-                throw new Exception("No friendship between");
-            }
-            return friendship;
+            return await _context.Friendships.FirstOrDefaultAsync(x => x.RequesterId == requesterId && x.ReceiverId == receiverId && x.Status == FriendshipStatus.Accepted);
         }
         public async Task<Friendship?> PendingRequestAsync(string requsterId, string receiverId)
         {
@@ -33,21 +28,11 @@ namespace BirthdayApp.Repository
 
         public async Task<Friendship?> GetByIdAsync(int id)
         {
-            var findFrienship = await _context.Friendships.FindAsync(id);
-            if (findFrienship is null)
-            {
-                throw new Exception($"Friendship with id: {id} could not be found found");
-            }
-            return findFrienship;
+            return await _context.Friendships.FindAsync(id);
         }
         public async Task<Friendship?> GetFriendshipAsync(string requesterId, string receiverId)
         {
-            var findFriendship = await _context.Friendships.FirstOrDefaultAsync(x => x.ReceiverId == receiverId && x.RequesterId == requesterId);
-            if (findFriendship is null)
-            {
-                throw new Exception($"There is no Friendship between User with {requesterId} and User with {receiverId} ID ");
-            }
-            return findFriendship;
+            return await _context.Friendships.FirstOrDefaultAsync(x => x.ReceiverId == receiverId && x.RequesterId == requesterId);
         }
 
         public async Task<IEnumerable<Friendship>> GetFriendsOfUserAsync(string userId)
@@ -73,7 +58,7 @@ namespace BirthdayApp.Repository
             var findFriendship = await GetByIdAsync(id);
             if (findFriendship is null)
             {
-                throw new Exception($"There is no Friendship with the person id: {id} to remove");
+                return null;
             }
 
             _context.Friendships.Remove(findFriendship);

@@ -168,5 +168,15 @@ namespace BirthdayApp.Tests.Services
 
             await _repository.Received(1).Remove(1);
         }
+
+        [Fact]
+        public async Task GetFriendshipByIdAsync_throws_when_friendship_not_found()
+        {
+            _repository.GetByIdAsync(1).Returns((Friendship?)null);
+
+            var act = () => _service.GetFriendshipByIdAsync(1);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+        }
     }
 }
