@@ -142,6 +142,49 @@ namespace BirthdayApp.Tests.Repository
             (await check.WishItems.SingleAsync(w => w.Title == "Mine")).BookedByUser.Should().Be(_booker.Id);
         }
 
+        [Fact]
+        public async Task TryBookAsync_records_when_the_wish_was_booked_and_TryUnbookAsync_clears_it()
+        {
+            int id;
+            await using (var db = _database.CreateDbContext())
+            {
+                id = (await db.WishItems.SingleAsync(w => w.Title == "Free")).Id;
+                (await new WishItemRepository(db).TryBookAsync(id, _booker.Id)).Should().BeTrue();
+            }
+            (await BookedAtAsync(id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+
+            await using (var db = _database.CreateDbContext())
+            {
+                (await new WishItemRepository(db).TryUnbookAsync(id, _booker.Id)).Should().BeTrue();
+            }
+            (await BookedAtAsync(id)).Should().BeNull();
+        }
+
+        [Fact]
+        public async Task ReleaseBookingsBetweenAsync_clears_when_the_wish_was_booked()
+        {
+            await using (var setup = _database.CreateDbContext())
+            {
+                var wish = await setup.WishItems.SingleAsync(w => w.Title == "Mine");
+                wish.BookedAt = DateTime.UtcNow;
+                await setup.SaveChangesAsync();
+            }
+
+            await using (var db = _database.CreateDbContext())
+            {
+                await new WishItemRepository(db).ReleaseBookingsBetweenAsync(_owner.Id, _booker.Id);
+            }
+
+            await using var check = _database.CreateDbContext();
+            (await check.WishItems.SingleAsync(w => w.Title == "Mine")).BookedAt.Should().BeNull();
+        }
+
+        private async Task<DateTime?> BookedAtAsync(int id)
+        {
+            await using var db = _database.CreateDbContext();
+            return (await db.WishItems.SingleAsync(w => w.Id == id)).BookedAt;
+        }
+
         private async Task<int> SoftDeleteAsync(string title)
         {
             await using var db = _database.CreateDbContext();

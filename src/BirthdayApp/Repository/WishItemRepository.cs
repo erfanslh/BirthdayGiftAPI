@@ -61,7 +61,8 @@ namespace BirthdayApp.Repository
                 .Where(w => w.Id == wishId && !w.IsBooked)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.IsBooked, true)
-                    .SetProperty(w => w.BookedByUser, userId));
+                    .SetProperty(w => w.BookedByUser, userId)
+                    .SetProperty(w => w.BookedAt, DateTime.UtcNow));
             return updated == 1;
         }
 
@@ -71,7 +72,8 @@ namespace BirthdayApp.Repository
                 .Where(w => w.Id == wishId && w.IsBooked && w.BookedByUser == userId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.IsBooked, false)
-                    .SetProperty(w => w.BookedByUser, (string?)null));
+                    .SetProperty(w => w.BookedByUser, (string?)null)
+                    .SetProperty(w => w.BookedAt, (DateTime?)null));
             return updated == 1;
         }
 
@@ -83,7 +85,8 @@ namespace BirthdayApp.Repository
                          || (w.OwnerId == otherUserId && w.BookedByUser == userId))
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(w => w.IsBooked, false)
-                    .SetProperty(w => w.BookedByUser, (string?)null));
+                    .SetProperty(w => w.BookedByUser, (string?)null)
+                    .SetProperty(w => w.BookedAt, (DateTime?)null));
         }
     }
 }
