@@ -1,10 +1,12 @@
 using AutoMapper;
 using AwesomeAssertions;
+using BirthdayApp.AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace BirthdayApp.Tests.Services
@@ -37,6 +39,12 @@ namespace BirthdayApp.Tests.Services
 
         private static UpdateWishItemDTO CreateUpdateDto() => new() { Title = "New title" };
 
+        // Update tests use the real AutoMapper profile so that mapping bugs are visible.
+        private WishItemService CreateServiceWithRealMapper() => new(
+            new MapperConfiguration(cfg => cfg.AddProfile<AutoMapperProfile>(), NullLoggerFactory.Instance).CreateMapper(),
+            _wishRepository,
+            _friendshipRepository);
+
         #region Update
 
         [Fact]
@@ -60,6 +68,58 @@ namespace BirthdayApp.Tests.Services
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
             await _wishRepository.DidNotReceive().Update(Arg.Any<WishItem>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UpdateAsync_applies_the_new_values_and_saves_once()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+            var dto = new UpdateWishItemDTO { Title = "New title", Description = "New description", Link = "https://example.com/new" };
+
+            await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, dto);
+
+            wish.Title.Should().Be("New title");
+            wish.Description.Should().Be("New description");
+            wish.Link.Should().Be("https://example.com/new");
+            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UpdateAsync_keeps_the_booking_and_the_owner()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, CreateUpdateDto());
+
+            wish.IsBooked.Should().BeTrue();
+            wish.BookedByUser.Should().Be(FriendId);
+            wish.OwnerId.Should().Be(OwnerId);
+            wish.Id.Should().Be(WishId);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_returns_the_stored_wish()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            var result = await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, CreateUpdateDto());
+
+            result.Id.Should().Be(WishId);
+            result.Title.Should().Be("New title");
+        }
+
+        [Fact]
+        public async Task UpdateAsync_stores_an_empty_link_as_null()
+        {
+            var wish = CreateWish();
+            wish.Link = "https://example.com/old";
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, new UpdateWishItemDTO { Title = "Book", Link = "" });
+
+            wish.Link.Should().BeNull();
         }
 
         #endregion
