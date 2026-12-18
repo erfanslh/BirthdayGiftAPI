@@ -34,12 +34,16 @@ namespace BirthdayApp.Tests.Services
             Status = status
         };
 
+        private const string ThirdUserId = "third-user";
+
+        #region Accept
+
         [Fact]
         public async Task AcceptAsync_throws_when_friendship_not_found()
         {
             _repository.GetByIdAsync(1).Returns((Friendship?)null);
 
-            var act = () => _service.AcceptAsync(1);
+            var act = () => _service.AcceptAsync(1, ReceiverId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
@@ -53,7 +57,7 @@ namespace BirthdayApp.Tests.Services
             var friendship = CreateFriendship(status);
             _repository.GetByIdAsync(1).Returns(friendship);
 
-            var act = () => _service.AcceptAsync(1);
+            var act = () => _service.AcceptAsync(1, ReceiverId);
 
             await act.Should().ThrowExactlyAsync<ConflictException>();
             friendship.Status.Should().Be(status);
@@ -61,24 +65,63 @@ namespace BirthdayApp.Tests.Services
         }
 
         [Fact]
-        public async Task AcceptAsync_marks_pending_request_as_accepted_and_saves()
+        public async Task AcceptAsync_receiver_accepts_pending_request_and_saves_once()
         {
             var friendship = CreateFriendship(FriendshipStatus.Pending);
             _repository.GetByIdAsync(1).Returns(friendship);
 
-            var result = await _service.AcceptAsync(1);
+            await _service.AcceptAsync(1, ReceiverId);
 
-            result.Should().BeTrue();
             friendship.Status.Should().Be(FriendshipStatus.Accepted);
             await _repository.Received(1).SaveChangesAsync();
         }
+
+        [Fact]
+        public async Task AcceptAsync_requester_is_forbidden()
+        {
+            var friendship = CreateFriendship(FriendshipStatus.Pending);
+            _repository.GetByIdAsync(1).Returns(friendship);
+
+            var act = () => _service.AcceptAsync(1, RequesterId);
+
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
+            friendship.Status.Should().Be(FriendshipStatus.Pending);
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task AcceptAsync_third_user_gets_not_found()
+        {
+            var friendship = CreateFriendship(FriendshipStatus.Pending);
+            _repository.GetByIdAsync(1).Returns(friendship);
+
+            var act = () => _service.AcceptAsync(1, ThirdUserId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+            friendship.Status.Should().Be(FriendshipStatus.Pending);
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task AcceptAsync_third_user_gets_not_found_even_when_request_is_already_answered()
+        {
+            _repository.GetByIdAsync(1).Returns(CreateFriendship(FriendshipStatus.Accepted));
+
+            var act = () => _service.AcceptAsync(1, ThirdUserId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+        }
+
+        #endregion
+
+        #region Decline
 
         [Fact]
         public async Task DeclineAsync_throws_when_friendship_not_found()
         {
             _repository.GetByIdAsync(1).Returns((Friendship?)null);
 
-            var act = () => _service.DeclineAsync(1);
+            var act = () => _service.DeclineAsync(1, ReceiverId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
@@ -92,7 +135,7 @@ namespace BirthdayApp.Tests.Services
             var friendship = CreateFriendship(status);
             _repository.GetByIdAsync(1).Returns(friendship);
 
-            var act = () => _service.DeclineAsync(1);
+            var act = () => _service.DeclineAsync(1, ReceiverId);
 
             await act.Should().ThrowExactlyAsync<ConflictException>();
             friendship.Status.Should().Be(status);
@@ -100,17 +143,44 @@ namespace BirthdayApp.Tests.Services
         }
 
         [Fact]
-        public async Task DeclineAsync_marks_pending_request_as_rejected_and_saves()
+        public async Task DeclineAsync_receiver_rejects_pending_request_and_saves_once()
         {
             var friendship = CreateFriendship(FriendshipStatus.Pending);
             _repository.GetByIdAsync(1).Returns(friendship);
 
-            var result = await _service.DeclineAsync(1);
+            await _service.DeclineAsync(1, ReceiverId);
 
-            result.Should().BeTrue();
             friendship.Status.Should().Be(FriendshipStatus.Rejected);
             await _repository.Received(1).SaveChangesAsync();
         }
+
+        [Fact]
+        public async Task DeclineAsync_requester_is_forbidden()
+        {
+            var friendship = CreateFriendship(FriendshipStatus.Pending);
+            _repository.GetByIdAsync(1).Returns(friendship);
+
+            var act = () => _service.DeclineAsync(1, RequesterId);
+
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
+            friendship.Status.Should().Be(FriendshipStatus.Pending);
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task DeclineAsync_third_user_gets_not_found()
+        {
+            var friendship = CreateFriendship(FriendshipStatus.Pending);
+            _repository.GetByIdAsync(1).Returns(friendship);
+
+            var act = () => _service.DeclineAsync(1, ThirdUserId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+            friendship.Status.Should().Be(FriendshipStatus.Pending);
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        #endregion
 
         [Fact]
         public async Task UndoRequestAsync_throws_when_no_request_exists()
@@ -199,16 +269,6 @@ namespace BirthdayApp.Tests.Services
                 f.ReceiverId == ReceiverId &&
                 f.Status == FriendshipStatus.Pending));
             await _repository.Received(1).SaveChangesAsync();
-        }
-
-        [Fact]
-        public async Task GetFriendshipByIdAsync_throws_when_friendship_not_found()
-        {
-            _repository.GetByIdAsync(1).Returns((Friendship?)null);
-
-            var act = () => _service.GetFriendshipByIdAsync(1);
-
-            await act.Should().ThrowExactlyAsync<NotFoundException>();
         }
     }
 }

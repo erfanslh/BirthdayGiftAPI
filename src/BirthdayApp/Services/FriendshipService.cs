@@ -24,24 +24,34 @@ namespace BirthdayApp.Services
             _userManager = userManager;
         }
 
-        public async Task<bool> AcceptAsync(int friendshipId)
+        public async Task AcceptAsync(int friendshipId, string userId)
         {
-            var checkFriendship = await _repository.GetByIdAsync(friendshipId);
-            if (checkFriendship is null)
+            var request = await GetPendingRequestForReceiverAsync(friendshipId, userId);
+            request.Status = FriendshipStatus.Accepted;
+            await _repository.SaveChangesAsync();
+        }
+
+        /// <summary>
+        /// Loads a friend request that <paramref name="userId"/> may answer.
+        /// A user who is not part of the request gets the same 404 as for a missing id,
+        /// so they cannot learn that the request exists.
+        /// </summary>
+        private async Task<Friendship> GetPendingRequestForReceiverAsync(int friendshipId, string userId)
+        {
+            var request = await _repository.GetByIdAsync(friendshipId);
+            if (request is null || (request.RequesterId != userId && request.ReceiverId != userId))
             {
                 throw new NotFoundException("The requested friendship was not found.");
             }
-            if (checkFriendship.Status != FriendshipStatus.Pending)
+            if (request.ReceiverId != userId)
             {
-                throw new ConflictException("Only pending Requests can be accepted");
+                throw new ForbiddenException("Only the receiver can answer this request.");
             }
-            if (checkFriendship.Status == FriendshipStatus.Accepted)
+            if (request.Status != FriendshipStatus.Pending)
             {
-                throw new ConflictException("The request has been already Accepted");
+                throw new ConflictException("Only pending requests can be answered.");
             }
-            checkFriendship.Status = FriendshipStatus.Accepted;
-            await _repository.SaveChangesAsync();
-            return true;
+            return request;
         }
 
         public async Task<FriendshipDTO> AcceptedFriendsAsync(string requesterId, string receiverId)
@@ -62,20 +72,11 @@ namespace BirthdayApp.Services
             }
             return _mapper.Map<FriendshipDTO>(final);
         }
-        public async Task<bool> DeclineAsync(int friendshipId)
+        public async Task DeclineAsync(int friendshipId, string userId)
         {
-            var checkFriendship = await _repository.GetByIdAsync(friendshipId);
-            if (checkFriendship is null)
-            {
-                throw new NotFoundException("The requested friendship was not found.");
-            }
-            if (checkFriendship.Status != FriendshipStatus.Pending)
-            {
-                throw new ConflictException("Only pending Requests can be rejected");
-            }
-            checkFriendship.Status = FriendshipStatus.Rejected;
+            var request = await GetPendingRequestForReceiverAsync(friendshipId, userId);
+            request.Status = FriendshipStatus.Rejected;
             await _repository.SaveChangesAsync();
-            return true;
         }
 
         public async Task<IEnumerable<FriendshipDTO>> GetFriendAsync(string userId)
@@ -87,16 +88,6 @@ namespace BirthdayApp.Services
             }
             return _mapper.Map<IEnumerable<FriendshipDTO>>(findFriendship);
              
-        }
-
-        public async Task<FriendshipDTO> GetFriendshipByIdAsync(int friendshipId)
-        {
-            var friendship = await _repository.GetByIdAsync(friendshipId);
-            if (friendship is null)
-            {
-                throw new NotFoundException("The requested friendship was not found.");
-            }
-            return _mapper.Map<FriendshipDTO>(friendship);
         }
 
         public async Task<IEnumerable<FriendshipDTO>> GetPendingResultAsync(string userId)

@@ -86,23 +86,23 @@ namespace BirthdayApp.Tests.Integration
         }
 
         [Fact]
-        public async Task Requester_accepting_own_request_returns_400_problem_details()
+        public async Task Requester_accepting_own_request_returns_403_problem_details()
         {
             var (requester, _, request) = await SendRequestAsync();
 
             var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/accept", null);
 
-            await ShouldBeProblemDetailsAsync(response, HttpStatusCode.BadRequest);
+            await ShouldBeProblemDetailsAsync(response, HttpStatusCode.Forbidden);
         }
 
         [Fact]
-        public async Task Requester_rejecting_own_request_returns_400_problem_details()
+        public async Task Requester_rejecting_own_request_returns_403_problem_details()
         {
             var (requester, _, request) = await SendRequestAsync();
 
             var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/reject", null);
 
-            await ShouldBeProblemDetailsAsync(response, HttpStatusCode.BadRequest);
+            await ShouldBeProblemDetailsAsync(response, HttpStatusCode.Forbidden);
         }
 
         [Fact]
