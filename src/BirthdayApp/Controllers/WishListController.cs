@@ -8,7 +8,7 @@ using System.Security.Claims;
 namespace BirthdayApp.Controller
 {
     [ApiController]
-    [Route("api/[Controller]")]
+    [Route("api/wishes")]
     [Authorize]
     public class WishListController : ControllerBase
     {
@@ -18,7 +18,7 @@ namespace BirthdayApp.Controller
             _services = services;
         }
 
-        [HttpGet("MyWishList")]
+        [HttpGet]
         public async Task<IActionResult> GetMyList()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -30,7 +30,7 @@ namespace BirthdayApp.Controller
             return Ok(wishes);
         }
 
-        [HttpPost("add")]
+        [HttpPost]
         public async Task<IActionResult> AddWish(AddWishListDTO addWishListDTO)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -39,7 +39,7 @@ namespace BirthdayApp.Controller
             return Ok(wishes);
         }
 
-        [HttpGet("MyWishListByID/{id}")]
+        [HttpGet("{id}")]
         public async Task<IActionResult> GetWishById(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -51,7 +51,7 @@ namespace BirthdayApp.Controller
             return Ok(ItemList);
         }
 
-        [HttpGet("ViewFriendsWishList/{friendId}")]
+        [HttpGet("/api/friends/{friendId}/wishes")]
         public async Task<IActionResult> ViewFriendsWishList(string friendId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -87,7 +87,7 @@ namespace BirthdayApp.Controller
             return Ok(update);
         }
 
-        [HttpPost("Book/{id}")]
+        [HttpPost("{id}/booking")]
         public async Task<IActionResult> BookWish(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -99,7 +99,7 @@ namespace BirthdayApp.Controller
             return Ok(book);
         }
 
-        [HttpPost("Unbook/{id}")]
+        [HttpDelete("{id}/booking")]
         public async Task<IActionResult> UnbookWish(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

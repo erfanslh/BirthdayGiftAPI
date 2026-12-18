@@ -26,7 +26,7 @@ namespace BirthdayApp.Tests.Integration
             var user = await _factory.CreateUserAsync("owner@example.test");
             var client = _factory.CreateClientFor(user);
 
-            var response = await client.GetAsync("/api/WishList/MyWishListByID/999");
+            var response = await client.GetAsync("/api/wishes/999");
 
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
             response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");

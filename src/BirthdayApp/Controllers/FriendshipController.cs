@@ -8,7 +8,7 @@ using System.Security.Claims;
 namespace BirthdayApp.Controller
 {
     [ApiController]
-    [Route("api/[Controller]")]
+    [Route("api/friends")]
     [Authorize]
     public class FriendshipController : ControllerBase
     {
@@ -20,19 +20,19 @@ namespace BirthdayApp.Controller
         }
 
 
-        [HttpPost("request")]
-        public async Task<IActionResult> SendRequest(string receiverID)
+        [HttpPost("requests/{receiverId}")]
+        public async Task<IActionResult> SendRequest(string receiverId)
         {
             var requesterID = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (requesterID == null)
             {
                 return Unauthorized();
             }
-            var result = await _service.SendRequestAsync(requesterID, receiverID);
+            var result = await _service.SendRequestAsync(requesterID, receiverId);
             return Ok(result);
         }
 
-        [HttpPost("accept/{id}")]
+        [HttpPost("requests/{id}/accept")]
         public async Task<IActionResult> AcceptRequest(int id)
         {
             var findUser = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -55,7 +55,7 @@ namespace BirthdayApp.Controller
             return Ok("Friend request has been accepted");
         }
 
-        [HttpPost("reject/{id}")]
+        [HttpPost("requests/{id}/reject")]
         public async Task<IActionResult> DeclineRequest(int id)
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -76,23 +76,23 @@ namespace BirthdayApp.Controller
             return Ok("The request has been rejected");
         }
 
-        [HttpDelete("Unfriend")]
-        public async Task<IActionResult> Unfriend(string receiverId)
+        [HttpDelete("{friendId}")]
+        public async Task<IActionResult> Unfriend(string friendId)
         {
             var requesterId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (requesterId == null)
             {
                 return Unauthorized();
             }
-            var finalFriendship = await _service.AcceptedFriendsAsync(requesterId, receiverId);
+            var finalFriendship = await _service.AcceptedFriendsAsync(requesterId, friendId);
             if (finalFriendship.RequesterId != requesterId)
             {
                 return Unauthorized();
             }
-            var final = await _service.Unfriend(requesterId, receiverId);
+            var final = await _service.Unfriend(requesterId, friendId);
             return Ok(final);
         }
-        [HttpDelete("undo")]
+        [HttpDelete("requests/{receiverId}")]
         public async Task<IActionResult> UndoRequest(string receiverId)
         {
             var requesterId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -109,7 +109,7 @@ namespace BirthdayApp.Controller
             return Ok(resutlt);
         }
 
-        [HttpGet("friends")]
+        [HttpGet]
         public async Task<IActionResult> GetAllFriends()
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -122,7 +122,7 @@ namespace BirthdayApp.Controller
             return Ok(friendList);
         }
         
-        [HttpGet("pendingrequests")]
+        [HttpGet("requests")]
         public async Task<IActionResult> GetPendingRequests()
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);

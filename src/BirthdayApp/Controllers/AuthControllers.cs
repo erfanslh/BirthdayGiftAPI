@@ -14,7 +14,7 @@ using System.Text;
 
 namespace BirthdayApp.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/auth")]
     [ApiController]
     public class AuthControllers : ControllerBase
     {
@@ -62,7 +62,7 @@ namespace BirthdayApp.Controller
             return Ok( new {token});
         }
 
-        [HttpGet("getInfo")]
+        [HttpGet("me")]
         public IActionResult GetProfile()
         {
             var email = User.FindFirstValue(ClaimTypes.Email);
