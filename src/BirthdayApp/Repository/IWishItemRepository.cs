@@ -15,6 +15,8 @@ namespace BirthdayApp.Repository
         // wish was not in the expected state any more.
         Task<bool> TryBookAsync(int wishId, string userId);
         Task<bool> TryUnbookAsync(int wishId, string userId);
+        // releases every booking one user holds on the other's wishes, in both directions (deleted wishes too)
+        Task ReleaseBookingsBetweenAsync(string userId, string otherUserId);
         Task SaveChangesAsync();
     }
 }

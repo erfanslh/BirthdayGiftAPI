@@ -1,4 +1,5 @@
 ﻿using BirthdayApp.Model;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BirthdayApp.Repository
 {
@@ -22,5 +23,7 @@ namespace BirthdayApp.Repository
         // the Accepted friendship between the two users, in either direction
         Task<Friendship?> AcceptedFriendshipAsync(string userId, string otherUserId);
         Task SaveChangesAsync();
+        // a transaction on the shared DbContext, so changes from several repositories commit together
+        Task<IDbContextTransaction> BeginTransactionAsync();
     }
 }

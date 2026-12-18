@@ -74,5 +74,16 @@ namespace BirthdayApp.Repository
                     .SetProperty(w => w.BookedByUser, (string?)null));
             return updated == 1;
         }
+
+        public async Task ReleaseBookingsBetweenAsync(string userId, string otherUserId)
+        {
+            await _context.WishItems
+                .IgnoreQueryFilters()
+                .Where(w => (w.OwnerId == userId && w.BookedByUser == otherUserId)
+                         || (w.OwnerId == otherUserId && w.BookedByUser == userId))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(w => w.IsBooked, false)
+                    .SetProperty(w => w.BookedByUser, (string?)null));
+        }
     }
 }

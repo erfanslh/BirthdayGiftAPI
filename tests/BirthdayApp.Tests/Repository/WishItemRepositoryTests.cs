@@ -104,6 +104,44 @@ namespace BirthdayApp.Tests.Repository
             (await new WishItemRepository(db).TryBookAsync(id, _booker.Id)).Should().BeFalse();
         }
 
+        [Fact]
+        public async Task ReleaseBookingsBetweenAsync_releases_both_directions_and_nothing_else()
+        {
+            await using (var setup = _database.CreateDbContext())
+            {
+                setup.WishItems.AddRange(
+                    new WishItem { Title = "BookersWish", OwnerId = _booker.Id, IsBooked = true, BookedByUser = _owner.Id },
+                    new WishItem { Title = "Deleted", OwnerId = _owner.Id, IsBooked = true, BookedByUser = _booker.Id, DeletedAt = DateTime.UtcNow });
+                await setup.SaveChangesAsync();
+            }
+
+            await using (var db = _database.CreateDbContext())
+            {
+                await new WishItemRepository(db).ReleaseBookingsBetweenAsync(_owner.Id, _booker.Id);
+            }
+
+            await using var check = _database.CreateDbContext();
+            var wishes = await check.WishItems.IgnoreQueryFilters().ToDictionaryAsync(w => w.Title, w => w.BookedByUser);
+            wishes["Mine"].Should().BeNull();
+            wishes["BookersWish"].Should().BeNull();
+            wishes["Deleted"].Should().BeNull();
+            wishes["Theirs"].Should().Be(_other.Id);
+            (await check.WishItems.IgnoreQueryFilters().CountAsync(w => w.IsBooked && w.BookedByUser == null)).Should().Be(0);
+        }
+
+        [Fact]
+        public async Task ReleaseBookingsBetweenAsync_is_undone_when_the_transaction_is_not_committed()
+        {
+            await using (var db = _database.CreateDbContext())
+            {
+                await using var transaction = await new FriendshipRepository(db).BeginTransactionAsync();
+                await new WishItemRepository(db).ReleaseBookingsBetweenAsync(_owner.Id, _booker.Id);
+            }
+
+            await using var check = _database.CreateDbContext();
+            (await check.WishItems.SingleAsync(w => w.Title == "Mine")).BookedByUser.Should().Be(_booker.Id);
+        }
+
         private async Task<int> SoftDeleteAsync(string title)
         {
             await using var db = _database.CreateDbContext();

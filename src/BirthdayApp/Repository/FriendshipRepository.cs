@@ -1,5 +1,6 @@
 ﻿using BirthdayApp.Model;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BirthdayApp.Repository
 {
@@ -74,6 +75,11 @@ namespace BirthdayApp.Repository
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
+        }
+
+        public Task<IDbContextTransaction> BeginTransactionAsync()
+        {
+            return _context.Database.BeginTransactionAsync();
         }
 
         public async Task<bool> IsFriendAsync(string userId, string otherUserId)
