@@ -15,11 +15,14 @@ namespace BirthdayApp.Services
         
     {
         private readonly IFriendshipRepository _repository;
+        private readonly IWishItemRepository _wishRepository;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IMapper _mapper;
-        public FriendshipService(IFriendshipRepository repository, IMapper mapper, UserManager<ApplicationUser> userManager)
+        public FriendshipService(IFriendshipRepository repository, IWishItemRepository wishRepository,
+            IMapper mapper, UserManager<ApplicationUser> userManager)
         {
             _repository = repository;
+            _wishRepository = wishRepository;
             _mapper = mapper;
             _userManager = userManager;
         }
@@ -128,6 +131,8 @@ namespace BirthdayApp.Services
 
         /// <summary>
         /// Either user of an accepted friendship can end it, no matter who sent the request.
+        /// The bookings between the two are released in the same transaction, so a former friend
+        /// never keeps holding a gift. The response does not depend on whether anything was booked.
         /// </summary>
         public async Task<FriendshipDTO> UnfriendAsync(string userId, string friendId)
         {
@@ -136,8 +141,13 @@ namespace BirthdayApp.Services
             {
                 throw new NotFoundException("You are not friends with this user.");
             }
+
+            await using var transaction = await _repository.BeginTransactionAsync();
             await _repository.Remove(friendship.Id);
             await _repository.SaveChangesAsync();
+            await _wishRepository.ReleaseBookingsBetweenAsync(userId, friendId);
+            await transaction.CommitAsync();
+
             return _mapper.Map<FriendshipDTO>(friendship);
         }
     }

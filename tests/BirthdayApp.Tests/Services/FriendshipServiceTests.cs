@@ -5,6 +5,7 @@ using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore.Storage;
 using NSubstitute;
 
 namespace BirthdayApp.Tests.Services
@@ -15,6 +16,8 @@ namespace BirthdayApp.Tests.Services
         private const string ReceiverId = "receiver";
 
         private readonly IFriendshipRepository _repository = Substitute.For<IFriendshipRepository>();
+        private readonly IWishItemRepository _wishRepository = Substitute.For<IWishItemRepository>();
+        private readonly IDbContextTransaction _transaction = Substitute.For<IDbContextTransaction>();
         private readonly IMapper _mapper = Substitute.For<IMapper>();
         private readonly UserManager<ApplicationUser> _userManager = Substitute.For<UserManager<ApplicationUser>>(
             Substitute.For<IUserStore<ApplicationUser>>(),
@@ -23,7 +26,8 @@ namespace BirthdayApp.Tests.Services
 
         public FriendshipServiceTests()
         {
-            _service = new FriendshipService(_repository, _mapper, _userManager);
+            _service = new FriendshipService(_repository, _wishRepository, _mapper, _userManager);
+            _repository.BeginTransactionAsync().Returns(_transaction);
         }
 
         private void ReceiverExists() =>
@@ -231,6 +235,48 @@ namespace BirthdayApp.Tests.Services
             await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _repository.DidNotReceive().Remove(Arg.Any<int>());
             await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnfriendAsync_releases_bookings_between_the_two_users_and_commits()
+        {
+            _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Accepted));
+
+            await _service.UnfriendAsync(RequesterId, ReceiverId);
+
+            Received.InOrder(() =>
+            {
+                _repository.BeginTransactionAsync();
+                _repository.Remove(1);
+                _repository.SaveChangesAsync();
+                _wishRepository.ReleaseBookingsBetweenAsync(RequesterId, ReceiverId);
+                _transaction.CommitAsync(Arg.Any<CancellationToken>());
+            });
+        }
+
+        [Fact]
+        public async Task UnfriendAsync_does_not_commit_when_releasing_bookings_fails()
+        {
+            _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Accepted));
+            _wishRepository.ReleaseBookingsBetweenAsync(RequesterId, ReceiverId).Returns(Task.FromException(new InvalidOperationException()));
+
+            var act = () => _service.UnfriendAsync(RequesterId, ReceiverId);
+
+            await act.Should().ThrowExactlyAsync<InvalidOperationException>();
+            await _transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+            await _transaction.Received(1).DisposeAsync();
+        }
+
+        [Fact]
+        public async Task UnfriendAsync_releases_nothing_when_not_friends()
+        {
+            _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns((Friendship?)null);
+
+            var act = () => _service.UnfriendAsync(RequesterId, ReceiverId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+            await _wishRepository.DidNotReceive().ReleaseBookingsBetweenAsync(Arg.Any<string>(), Arg.Any<string>());
+            await _repository.DidNotReceive().BeginTransactionAsync();
         }
 
         [Fact]
