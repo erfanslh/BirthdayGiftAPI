@@ -65,7 +65,7 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.UpdateAsync(WishId, StrangerId, CreateUpdateDto());
 
-            await act.Should().ThrowExactlyAsync<ForbiddenException>();
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _wishRepository.DidNotReceive().Update(Arg.Any<WishItem>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
