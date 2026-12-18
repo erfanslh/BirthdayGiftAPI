@@ -202,6 +202,20 @@ namespace BirthdayApp.Tests.Services
             result.OwnerId.Should().Be(OwnerId);
             result.OwnerName.Should().Be("Olivia");
             result.OwnerBirthDate.Should().Be(new DateOnly(1990, 5, 17));
+            result.RemovedByOwner.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task GetMyBookingsAsync_marks_a_deleted_wish_as_removed_by_owner()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            wish.DeletedAt = DateTime.UtcNow;
+            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia" };
+            _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
+
+            var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();
+
+            result.RemovedByOwner.Should().BeTrue();
         }
 
         #endregion

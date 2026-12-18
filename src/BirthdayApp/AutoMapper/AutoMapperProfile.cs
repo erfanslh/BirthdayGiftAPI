@@ -37,7 +37,8 @@ namespace BirthdayApp.AutoMapper
             CreateMap<WishItem, MyBookingDTO>()
                 .ForMember(dest => dest.WishId, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner!.Name))
-                .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate));
+                .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate))
+                .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null));
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
                 .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));
