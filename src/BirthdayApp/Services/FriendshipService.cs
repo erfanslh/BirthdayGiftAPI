@@ -102,8 +102,18 @@ namespace BirthdayApp.Services
 
         public async Task<FriendshipDTO> SendRequestAsync(string requesterId, string receiverId)
         {
-            var requesterName = await _userManager.FindByIdAsync(requesterId);
-            var receiverName = await _userManager.FindByIdAsync(receiverId);
+            if (requesterId == receiverId)
+            {
+                throw new BadRequestException("You can not send a friend request to yourself.");
+            }
+            if (await _userManager.FindByIdAsync(receiverId) is null)
+            {
+                throw new NotFoundException("The user you want to add was not found.");
+            }
+            if (await _repository.ExistsActiveBetweenAsync(requesterId, receiverId))
+            {
+                throw new ConflictException("A friend request or friendship with this user already exists.");
+            }
 
             var newFriendship = new Friendship
             {

@@ -52,6 +52,14 @@ namespace BirthdayApp.Repository
                 .ToListAsync();
         }
 
+        public async Task<bool> ExistsActiveBetweenAsync(string userId, string otherUserId)
+        {
+            return await _context.Friendships.AnyAsync(x =>
+                ((x.RequesterId == userId && x.ReceiverId == otherUserId) ||
+                 (x.RequesterId == otherUserId && x.ReceiverId == userId)) &&
+                x.Status != FriendshipStatus.Rejected);
+        }
+
         public async Task<Friendship?> Remove(int id)
         {
             var findFriendship = await GetByIdAsync(id);

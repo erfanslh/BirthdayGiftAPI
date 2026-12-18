@@ -36,6 +36,25 @@ namespace BirthdayApp
                 .WithMany(x => x.ReceivedFriendRequests)
                 .HasForeignKey(x => x.ReceiverId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // At most one active (Pending, Accepted, Blocked) friendship per pair of users, in either
+            // direction. UserLowId/UserHighId are the two ids sorted, so A->B and B->A look the same;
+            // the filtered unique index enforces it even when two requests arrive at the same time.
+            model.Entity<Friendship>()
+                .Property<string>(FriendshipUserLowId)
+                .HasComputedColumnSql("LEAST(\"RequesterId\", \"ReceiverId\")", stored: true);
+
+            model.Entity<Friendship>()
+                .Property<string>(FriendshipUserHighId)
+                .HasComputedColumnSql("GREATEST(\"RequesterId\", \"ReceiverId\")", stored: true);
+
+            model.Entity<Friendship>()
+                .HasIndex(FriendshipUserLowId, FriendshipUserHighId)
+                .IsUnique()
+                .HasFilter($"\"Status\" IN ({(int)FriendshipStatus.Pending}, {(int)FriendshipStatus.Accepted}, {(int)FriendshipStatus.Blocked})");
         }
+
+        private const string FriendshipUserLowId = "UserLowId";
+        private const string FriendshipUserHighId = "UserHighId";
     }
 }

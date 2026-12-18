@@ -68,6 +68,31 @@ namespace BirthdayApp.Tests.Middlewares
         }
 
         [Fact]
+        public async Task Unique_violation_from_the_database_returns_409_without_internal_details()
+        {
+            var postgres = new Npgsql.PostgresException(InternalMessage, "ERROR", "ERROR", Npgsql.PostgresErrorCodes.UniqueViolation);
+            var exception = new Microsoft.EntityFrameworkCore.DbUpdateException("save failed", postgres);
+
+            var (context, body) = await InvokeWithAsync(exception);
+
+            context.Response.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+            context.Response.ContentType.Should().StartWith("application/problem+json");
+            body.GetProperty("status").GetInt32().Should().Be(StatusCodes.Status409Conflict);
+            body.GetRawText().Should().NotContain(InternalMessage);
+        }
+
+        [Fact]
+        public async Task Other_database_errors_stay_500()
+        {
+            var postgres = new Npgsql.PostgresException(InternalMessage, "ERROR", "ERROR", Npgsql.PostgresErrorCodes.ForeignKeyViolation);
+            var exception = new Microsoft.EntityFrameworkCore.DbUpdateException("save failed", postgres);
+
+            var (context, _) = await InvokeWithAsync(exception);
+
+            context.Response.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
+        }
+
+        [Fact]
         public async Task Plain_exception_is_treated_as_unknown()
         {
             var (context, body) = await InvokeWithAsync(new Exception(InternalMessage));

@@ -115,11 +115,25 @@ namespace BirthdayApp.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("UserHighId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("GREATEST(\"RequesterId\", \"ReceiverId\")", true);
+
+                    b.Property<string>("UserLowId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("LEAST(\"RequesterId\", \"ReceiverId\")", true);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ReceiverId");
 
                     b.HasIndex("RequesterId");
+
+                    b.HasIndex("UserLowId", "UserHighId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" IN (0, 1, 3)");
 
                     b.ToTable("Friendships");
                 });

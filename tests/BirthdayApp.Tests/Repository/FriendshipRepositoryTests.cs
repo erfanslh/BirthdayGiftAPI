@@ -57,6 +57,82 @@ namespace BirthdayApp.Tests.Repository
             return friendship;
         }
 
+        private async Task InsertAsync(ApplicationUser from, ApplicationUser to, FriendshipStatus status)
+        {
+            await using var db = _database.CreateDbContext();
+            db.Friendships.Add(new Friendship { RequesterId = from.Id, ReceiverId = to.Id, Status = status });
+            await db.SaveChangesAsync();
+        }
+
+        #region ExistsActiveBetweenAsync
+
+        [Theory]
+        [InlineData(FriendshipStatus.Pending, false)]
+        [InlineData(FriendshipStatus.Accepted, false)]
+        [InlineData(FriendshipStatus.Blocked, false)]
+        [InlineData(FriendshipStatus.Pending, true)]
+        [InlineData(FriendshipStatus.Accepted, true)]
+        [InlineData(FriendshipStatus.Blocked, true)]
+        public async Task ExistsActiveBetweenAsync_finds_active_relationship_in_either_direction(FriendshipStatus status, bool reversed)
+        {
+            if (reversed)
+            {
+                await InsertAsync(_receiver, _requester, status);
+            }
+            else
+            {
+                await InsertAsync(_requester, _receiver, status);
+            }
+
+            (await _repository.ExistsActiveBetweenAsync(_requester.Id, _receiver.Id)).Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ExistsActiveBetweenAsync_ignores_rejected_requests()
+        {
+            await InsertAsync(_requester, _receiver, FriendshipStatus.Rejected);
+
+            (await _repository.ExistsActiveBetweenAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task ExistsActiveBetweenAsync_is_false_without_any_relationship()
+        {
+            (await _repository.ExistsActiveBetweenAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+        }
+
+        #endregion
+
+        #region Unique active friendship per pair (database constraint)
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Database_refuses_a_second_active_friendship_for_the_same_pair(bool reversed)
+        {
+            await InsertAsync(_requester, _receiver, FriendshipStatus.Pending);
+
+            var act = () => reversed
+                ? InsertAsync(_receiver, _requester, FriendshipStatus.Pending)
+                : InsertAsync(_requester, _receiver, FriendshipStatus.Pending);
+
+            var thrown = await act.Should().ThrowAsync<DbUpdateException>();
+            thrown.Which.InnerException.Should().BeOfType<Npgsql.PostgresException>()
+                .Which.SqlState.Should().Be(Npgsql.PostgresErrorCodes.UniqueViolation);
+        }
+
+        [Fact]
+        public async Task Database_allows_a_new_request_after_a_rejected_one()
+        {
+            await InsertAsync(_requester, _receiver, FriendshipStatus.Rejected);
+
+            var act = () => InsertAsync(_requester, _receiver, FriendshipStatus.Pending);
+
+            await act.Should().NotThrowAsync();
+        }
+
+        #endregion
+
         #region GetByIdAsync
 
         [Fact]
