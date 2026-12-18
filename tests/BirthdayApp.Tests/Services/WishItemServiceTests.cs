@@ -66,7 +66,6 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.UpdateAsync(WishId, StrangerId, CreateUpdateDto());
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
-            await _wishRepository.DidNotReceive().Update(Arg.Any<WishItem>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -226,7 +225,7 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.BookWishAsync(WishId, FriendId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryBookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -240,7 +239,7 @@ namespace BirthdayApp.Tests.Services
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeFalse();
             await _friendshipRepository.DidNotReceive().IsFriendAsync(Arg.Any<string>(), Arg.Any<string>());
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryBookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -257,7 +256,7 @@ namespace BirthdayApp.Tests.Services
                 .Should().ThrowExactlyAsync<ForbiddenException>();
 
             booked.Which.Message.Should().Be(unbooked.Which.Message);
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryBookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -271,7 +270,7 @@ namespace BirthdayApp.Tests.Services
 
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeFalse();
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryBookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -285,21 +284,34 @@ namespace BirthdayApp.Tests.Services
 
             await act.Should().ThrowExactlyAsync<ConflictException>();
             wish.BookedByUser.Should().Be("other-friend");
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryBookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
-        public async Task BookWishAsync_books_wish_for_friend_and_saves()
+        public async Task BookWishAsync_books_wish_for_friend()
         {
             var wish = CreateWish();
             _wishRepository.GetByIdAsync(WishId).Returns(wish);
             _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
+            _wishRepository.TryBookAsync(WishId, FriendId).Returns(true);
 
             await _service.BookWishAsync(WishId, FriendId);
 
+            await _wishRepository.Received(1).TryBookAsync(WishId, FriendId);
             wish.IsBooked.Should().BeTrue();
             wish.BookedByUser.Should().Be(FriendId);
-            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task BookWishAsync_throws_conflict_when_another_request_booked_first()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+            _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
+            _wishRepository.TryBookAsync(WishId, FriendId).Returns(false);
+
+            var act = () => _service.BookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowExactlyAsync<ConflictException>();
         }
 
         #endregion
@@ -309,16 +321,28 @@ namespace BirthdayApp.Tests.Services
         private const string OtherFriendId = "other-friend";
 
         [Fact]
-        public async Task UnBookWishAsync_booker_releases_the_wish_and_saves_once()
+        public async Task UnBookWishAsync_booker_releases_the_wish()
         {
             var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
             _wishRepository.GetByIdAsync(WishId).Returns(wish);
+            _wishRepository.TryUnbookAsync(WishId, FriendId).Returns(true);
 
             await _service.UnBookWishAsync(WishId, FriendId);
 
+            await _wishRepository.Received(1).TryUnbookAsync(WishId, FriendId);
             wish.IsBooked.Should().BeFalse();
             wish.BookedByUser.Should().BeNull();
-            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnBookWishAsync_refuses_when_the_booking_changed_meanwhile()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish(isBooked: true, bookedByUser: FriendId));
+            _wishRepository.TryUnbookAsync(WishId, FriendId).Returns(false);
+
+            var act = () => _service.UnBookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
         }
 
         [Theory]
@@ -335,7 +359,7 @@ namespace BirthdayApp.Tests.Services
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeTrue();
             wish.BookedByUser.Should().Be(FriendId);
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryUnbookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -346,7 +370,7 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.UnBookWishAsync(WishId, FriendId);
 
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryUnbookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]
@@ -357,7 +381,7 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.UnBookWishAsync(WishId, FriendId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
-            await _wishRepository.DidNotReceive().SaveChangesAsync();
+            await _wishRepository.DidNotReceive().TryUnbookAsync(Arg.Any<int>(), Arg.Any<string>());
         }
 
         [Fact]

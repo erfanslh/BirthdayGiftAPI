@@ -95,7 +95,7 @@ docs: B-AgentRules. add CLAUDE.md with agent rules
 - The current user id always comes from the JWT claims (`ClaimTypes.NameIdentifier`), never from the request body or route.
 - Authorization checks (owner, receiver, booker, friend) live in services, and every one of them needs a test.
 - Return DTOs, never entities. A DTO for the owner of a wish must not contain booking fields at all (surprise rule).
-- Repositories return `null` when something is not found; services decide what that means. `SaveChangesAsync` is called in services.
+- Repositories return `null` when something is not found; services decide what that means. `SaveChangesAsync` is called in services. One deliberate exception: booking writes (`TryBookAsync` / `TryUnbookAsync`) are atomic conditional updates (`ExecuteUpdateAsync`) that run immediately, so two concurrent requests can never both succeed. Never load-check-save booking fields, and never call `Update()` on a tracked entity (it overwrites every column).
 - Validate request DTOs with FluentValidation, not with ad-hoc checks in controllers.
 - Errors: throw specific exceptions that the error middleware maps to correct status codes (400/401/403/404/409). Do not throw plain `Exception` in new code.
 - Follow the existing naming and folder structure. No new architectural patterns without asking.

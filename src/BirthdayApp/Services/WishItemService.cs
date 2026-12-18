@@ -20,6 +20,8 @@ namespace BirthdayApp.Services
         }
 
         private const string WishNotFound = "The wish could not be found.";
+        private const string AlreadyBooked = "This wish is already booked.";
+        private const string NotBookedByYou = "You have not booked this item.";
 
         public async Task<MyWishDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO)
         {
@@ -53,17 +55,17 @@ namespace BirthdayApp.Services
             {
                 throw new ForbiddenException($"You have no friendship with user {bookWish.OwnerId} please send a friend request to view his/her wishlist");
             }
-            if (bookWish.IsBooked)
+            // The first check gives a quick answer; TryBookAsync is the one that counts, because another
+            // request may have booked the wish after we read it.
+            if (bookWish.IsBooked || !await _wishRepository.TryBookAsync(id, bookedByUser))
             {
-                throw new ConflictException($"The Item that you requested {bookWish.Title} is already booked by another person");
+                throw new ConflictException(AlreadyBooked);
             }
+
+            // Mirror what the database now holds, for the response.
             bookWish.IsBooked = true;
             bookWish.BookedByUser = bookedByUser;
-
-            await _wishRepository.Update(bookWish);
-            await _wishRepository.SaveChangesAsync();
             return _mapper.Map<WishItemDTO>(bookWish);
-
         }
         public async Task<WishItemDTO> UnBookWishAsync(int id, string bookedByUser)
         {
@@ -78,16 +80,14 @@ namespace BirthdayApp.Services
             {
                 throw new ForbiddenException("You can not unbook your own wish.");
             }
-            if (!bookWish.IsBooked || bookWish.BookedByUser != bookedByUser)
+            if (!bookWish.IsBooked || bookWish.BookedByUser != bookedByUser
+                || !await _wishRepository.TryUnbookAsync(id, bookedByUser))
             {
-                throw new ForbiddenException("You have not booked this wish.");
+                throw new ForbiddenException(NotBookedByYou);
             }
 
             bookWish.IsBooked = false;
             bookWish.BookedByUser = null;
-
-            await _wishRepository.Update(bookWish);
-            await _wishRepository.SaveChangesAsync();
             return _mapper.Map<WishItemDTO>(bookWish);
         }
         #endregion
@@ -115,8 +115,9 @@ namespace BirthdayApp.Services
         public async Task<MyWishDTO> UpdateAsync(int id, string userid, UpdateWishItemDTO updateDto)
         {
             var wish = await GetOwnWishAsync(id, userid);
+            // The wish is tracked, so EF writes only the columns that changed (Title, Description, Link).
+            // Calling Update() would mark every column modified and overwrite a booking made meanwhile.
             _mapper.Map(updateDto, wish);
-            await _wishRepository.Update(wish);
             await _wishRepository.SaveChangesAsync();
             return _mapper.Map<MyWishDTO>(wish);
         }
