@@ -147,7 +147,7 @@ namespace BirthdayApp.Tests.Repository
         }
 
         [Fact]
-        public async Task Remove_deletes_friendship_when_found()
+        public async Task Remove_does_not_save_by_itself()
         {
             var friendship = await AddFriendshipAsync(FriendshipStatus.Accepted);
 
@@ -155,7 +155,49 @@ namespace BirthdayApp.Tests.Repository
 
             result.Should().NotBeNull();
             await using var check = _database.CreateDbContext();
+            (await check.Friendships.AnyAsync(f => f.Id == friendship.Id)).Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task Remove_deletes_friendship_after_save()
+        {
+            var friendship = await AddFriendshipAsync(FriendshipStatus.Accepted);
+
+            await _repository.Remove(friendship.Id);
+            await _repository.SaveChangesAsync();
+
+            await using var check = _database.CreateDbContext();
             (await check.Friendships.AnyAsync(f => f.Id == friendship.Id)).Should().BeFalse();
+        }
+
+        #endregion
+
+        #region AddAsync
+
+        private Friendship CreatePendingRequest() => new()
+        {
+            RequesterId = _requester.Id,
+            ReceiverId = _receiver.Id,
+            Status = FriendshipStatus.Pending
+        };
+
+        [Fact]
+        public async Task AddAsync_does_not_save_by_itself()
+        {
+            await _repository.AddAsync(CreatePendingRequest());
+
+            await using var check = _database.CreateDbContext();
+            (await check.Friendships.CountAsync()).Should().Be(0);
+        }
+
+        [Fact]
+        public async Task AddAsync_stores_friendship_after_save()
+        {
+            await _repository.AddAsync(CreatePendingRequest());
+            await _repository.SaveChangesAsync();
+
+            await using var check = _database.CreateDbContext();
+            (await check.Friendships.CountAsync()).Should().Be(1);
         }
 
         #endregion

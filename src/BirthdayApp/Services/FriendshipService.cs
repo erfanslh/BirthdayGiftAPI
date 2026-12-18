@@ -122,6 +122,7 @@ namespace BirthdayApp.Services
             };
 
             await _repository.AddAsync(newFriendship);
+            await _repository.SaveChangesAsync();
             return _mapper.Map<FriendshipDTO>(newFriendship);
         }
 
@@ -134,23 +135,12 @@ namespace BirthdayApp.Services
             }
             if (checkFriendship.Status != FriendshipStatus.Pending)
             {
-                throw new ConflictException("Only pending Requests can be undo...");
-            }
-
-            var request = await _repository.GetFriendshipAsync(requesterId, receiverId);
-            if (request is null)
-            {
-                throw new ConflictException("Only pending Requests can be undone...");
-            }
-            if (request.Status != FriendshipStatus.Pending)
-            {
                 throw new ConflictException("Only pending Requests can be undone...");
             }
 
             await _repository.Remove(checkFriendship.Id);
-            var mapper = _mapper.Map<FriendshipDTO>(checkFriendship);
             await _repository.SaveChangesAsync();
-            return mapper;
+            return _mapper.Map<FriendshipDTO>(checkFriendship);
         }
 
         public async Task<FriendshipDTO> Unfriend(string requesterId,string receiverId)
@@ -161,6 +151,7 @@ namespace BirthdayApp.Services
                 throw new NotFoundException($"You have no Friendship with {receiverId}");
             }
             await _repository.Remove(Findfriendship.Id);
+            await _repository.SaveChangesAsync();
             return _mapper.Map<FriendshipDTO>(Findfriendship);
 
         }

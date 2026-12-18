@@ -13,7 +13,6 @@ namespace BirthdayApp.Repository
         public async Task<Friendship> AddAsync(Friendship friendship)
         {
             await _context.Friendships.AddAsync(friendship);
-            await _context.SaveChangesAsync();
             return friendship;
         }
 
@@ -62,7 +61,6 @@ namespace BirthdayApp.Repository
             }
 
             _context.Friendships.Remove(findFriendship);
-            await _context.SaveChangesAsync();
             return findFriendship;
         }
 
