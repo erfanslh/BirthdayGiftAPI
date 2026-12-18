@@ -30,7 +30,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var client = await CreateClientAsync();
 
-            var response = await client.PostAsync("/api/Friendship/accept/999", null);
+            var response = await client.PostAsync("/api/friends/requests/999/accept", null);
 
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
@@ -40,7 +40,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var client = await CreateClientAsync();
 
-            var response = await client.PostAsync("/api/Friendship/reject/999", null);
+            var response = await client.PostAsync("/api/friends/requests/999/reject", null);
 
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
@@ -51,7 +51,7 @@ namespace BirthdayApp.Tests.Integration
             var client = await CreateClientAsync();
             var stranger = await _factory.CreateUserAsync("stranger@example.test");
 
-            var response = await client.DeleteAsync($"/api/Friendship/Unfriend?receiverId={stranger.Id}");
+            var response = await client.DeleteAsync($"/api/friends/{stranger.Id}");
 
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }

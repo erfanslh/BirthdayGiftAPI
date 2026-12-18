@@ -46,7 +46,7 @@ namespace BirthdayApp.Tests.Integration
             var user = await _factory.CreateUserAsync("smoke@example.test");
             var client = _factory.CreateClientFor(user);
 
-            var response = await client.GetAsync("/api/WishList/MyWishList");
+            var response = await client.GetAsync("/api/wishes");
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
@@ -56,7 +56,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var client = _factory.CreateClient();
 
-            var response = await client.GetAsync("/api/WishList/MyWishList");
+            var response = await client.GetAsync("/api/wishes");
 
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
