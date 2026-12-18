@@ -30,10 +30,17 @@ namespace BirthdayApp.Tests.AutoMapper
                 (typeof(RegisterDTO), typeof(ApplicationUser)),
                 (typeof(AddWishItemDTO), typeof(WishItem)),
                 (typeof(UpdateWishItemDTO), typeof(WishItem)),
-                (typeof(UpdateWishItemDTO), typeof(WishItemDTO)),
                 (typeof(WishItem), typeof(WishItemDTO)),
                 (typeof(Friendship), typeof(FriendshipDTO)),
             });
+        }
+
+        [Fact]
+        public void Adding_a_wish_with_an_empty_link_stores_null()
+        {
+            var wish = _configuration.CreateMapper().Map<WishItem>(new AddWishItemDTO { Title = "Book", Link = "" });
+
+            wish.Link.Should().BeNull();
         }
     }
 }

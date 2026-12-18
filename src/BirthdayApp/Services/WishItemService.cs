@@ -125,9 +125,10 @@ namespace BirthdayApp.Services
                 throw new ForbiddenException("You can't update this item.");
             }
 
+            _mapper.Map(updateDto, wishList);
             await _wishRepository.Update(wishList);
             await _wishRepository.SaveChangesAsync();
-            return _mapper.Map<WishItemDTO>(updateDto);
+            return _mapper.Map<WishItemDTO>(wishList);
         }
 
         public async Task<IEnumerable<WishItemDTO>> ViewFriendsWishList(string friendId, string userid)

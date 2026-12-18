@@ -13,9 +13,14 @@ namespace BirthdayApp.AutoMapper
             CreateMap<RegisterDTO, ApplicationUser>(MemberList.Source)
                 .ForMember(m => m.UserName, opt => opt.MapFrom(src => src.Email))
                 .ForSourceMember(src => src.Password, opt => opt.DoNotValidate());
-            CreateMap<AddWishItemDTO, WishItem>(MemberList.Source);
-            CreateMap<UpdateWishItemDTO, WishItem>(MemberList.Source);
-            CreateMap<UpdateWishItemDTO, WishItemDTO>(MemberList.Source);
+            // An empty link is stored as null, so "no link" has only one shape.
+            // Booking fields are not in the request DTOs, so mapping can never change them.
+            CreateMap<AddWishItemDTO, WishItem>(MemberList.Source)
+                .ForMember(m => m.Link, opt => opt.MapFrom(src => string.IsNullOrEmpty(src.Link) ? null : src.Link))
+                .ForSourceMember(src => src.Link, opt => opt.DoNotValidate()); // mapped by the MapFrom above
+            CreateMap<UpdateWishItemDTO, WishItem>(MemberList.Source)
+                .ForMember(m => m.Link, opt => opt.MapFrom(src => string.IsNullOrEmpty(src.Link) ? null : src.Link))
+                .ForSourceMember(src => src.Link, opt => opt.DoNotValidate()); // mapped by the MapFrom above
 
             // Entity -> response DTO maps are validated against the response (every field filled).
             CreateMap<WishItem, WishItemDTO>();
