@@ -52,14 +52,14 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpGet("/api/friends/{friendId}/wishes")]
-        public async Task<IActionResult> ViewFriendsWishList(string friendId)
+        public async Task<IActionResult> GetFriendWishes(string friendId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (userId == null)
             {
                 return Unauthorized();
             }
-            var ItemList = await _services.ViewFriendsWishList(friendId, userId);
+            var ItemList = await _services.GetFriendWishesAsync(friendId, userId);
             return Ok(ItemList);
         }
 

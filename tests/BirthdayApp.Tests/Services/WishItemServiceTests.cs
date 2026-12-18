@@ -186,31 +186,38 @@ namespace BirthdayApp.Tests.Services
 
         #endregion
 
-        #region ViewFriendsWishList
+        #region GetFriendWishes
 
         [Fact]
-        public async Task ViewFriendsWishList_throws_when_users_are_not_friends()
+        public async Task GetFriendWishesAsync_throws_when_users_are_not_friends()
         {
             _friendshipRepository.IsFriendAsync(OwnerId, StrangerId).Returns(false);
 
-            var act = () => _service.ViewFriendsWishList(OwnerId, StrangerId);
+            var act = () => _service.GetFriendWishesAsync(OwnerId, StrangerId);
 
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
-            await _wishRepository.DidNotReceive().ViewFriendsWishList(Arg.Any<string>());
+            await _wishRepository.DidNotReceive().GetUserWishListAsync(Arg.Any<string>());
         }
 
         [Fact]
-        public async Task ViewFriendsWishList_returns_wishes_when_users_are_friends()
+        public async Task GetFriendWishesAsync_returns_all_wishes_with_the_viewers_booking_state()
         {
-            var wishes = new List<WishItem> { CreateWish() };
-            var dtos = new List<WishItemDTO> { new() { Id = WishId, Title = "Book", OwnerId = OwnerId } };
+            var mine = CreateWish(isBooked: true, bookedByUser: FriendId);
+            var someoneElses = CreateWish(isBooked: true, bookedByUser: "other-friend");
+            someoneElses.Id = 2;
+            var free = CreateWish();
+            free.Id = 3;
             _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
-            _wishRepository.ViewFriendsWishList(OwnerId).Returns(wishes);
-            _mapper.Map<IEnumerable<WishItemDTO>>(wishes).Returns(dtos);
+            _wishRepository.GetUserWishListAsync(OwnerId).Returns(new List<WishItem> { mine, someoneElses, free });
 
-            var result = await _service.ViewFriendsWishList(OwnerId, FriendId);
+            var result = (await CreateServiceWithRealMapper().GetFriendWishesAsync(OwnerId, FriendId)).ToList();
 
-            result.Should().BeEquivalentTo(dtos);
+            result.Select(w => (w.Id, w.IsBooked, w.BookedByMe)).Should().BeEquivalentTo(new[]
+            {
+                (WishId, true, true),
+                (2, true, false),
+                (3, false, false),
+            });
         }
 
         #endregion

@@ -57,10 +57,5 @@ namespace BirthdayApp.Repository
                     .SetProperty(w => w.BookedByUser, (string?)null));
             return updated == 1;
         }
-
-        public async Task<IEnumerable<WishItem>> ViewFriendsWishList(string friendId)
-        {
-            return await _context.WishItems.Where(x => x.OwnerId == friendId && x.IsBooked == false).AsNoTracking().ToListAsync();
-        }
     }
 }
