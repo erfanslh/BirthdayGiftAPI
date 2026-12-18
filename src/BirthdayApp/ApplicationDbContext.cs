@@ -23,6 +23,10 @@ namespace BirthdayApp
                 .WithMany(x => x.WishItems)
                 .HasForeignKey(x => x.OwnerId);
 
+            // Soft delete: every query skips deleted wishes unless it calls IgnoreQueryFilters().
+            model.Entity<WishItem>()
+                .HasQueryFilter(x => x.DeletedAt == null);
+
             // "My bookings" and releasing bookings look wishes up by their booker.
             model.Entity<WishItem>()
                 .HasIndex(x => x.BookedByUser);
