@@ -132,7 +132,7 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task ViewFriendsWishList_throws_when_users_are_not_friends()
         {
-            _friendshipRepository.IsFriend(OwnerId, StrangerId).Returns(false);
+            _friendshipRepository.IsFriendAsync(OwnerId, StrangerId).Returns(false);
 
             var act = () => _service.ViewFriendsWishList(OwnerId, StrangerId);
 
@@ -145,7 +145,7 @@ namespace BirthdayApp.Tests.Services
         {
             var wishes = new List<WishItem> { CreateWish() };
             var dtos = new List<WishItemDTO> { new() { Id = WishId, Title = "Book", OwnerId = OwnerId } };
-            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+            _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
             _wishRepository.ViewFriendsWishList(OwnerId).Returns(wishes);
             _mapper.Map<IEnumerable<WishItemDTO>>(wishes).Returns(dtos);
 
@@ -179,7 +179,7 @@ namespace BirthdayApp.Tests.Services
 
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
             wish.IsBooked.Should().BeFalse();
-            await _friendshipRepository.DidNotReceive().IsFriend(Arg.Any<string>(), Arg.Any<string>());
+            await _friendshipRepository.DidNotReceive().IsFriendAsync(Arg.Any<string>(), Arg.Any<string>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -205,7 +205,7 @@ namespace BirthdayApp.Tests.Services
         {
             var wish = CreateWish();
             _wishRepository.GetByIdAsync(WishId).Returns(wish);
-            _friendshipRepository.IsFriend(OwnerId, StrangerId).Returns(false);
+            _friendshipRepository.IsFriendAsync(OwnerId, StrangerId).Returns(false);
 
             var act = () => _service.BookWishAsync(WishId, StrangerId);
 
@@ -219,7 +219,7 @@ namespace BirthdayApp.Tests.Services
         {
             var wish = CreateWish(isBooked: true, bookedByUser: "other-friend");
             _wishRepository.GetByIdAsync(WishId).Returns(wish);
-            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+            _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
 
             var act = () => _service.BookWishAsync(WishId, FriendId);
 
@@ -233,7 +233,7 @@ namespace BirthdayApp.Tests.Services
         {
             var wish = CreateWish();
             _wishRepository.GetByIdAsync(WishId).Returns(wish);
-            _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
+            _friendshipRepository.IsFriendAsync(OwnerId, FriendId).Returns(true);
 
             await _service.BookWishAsync(WishId, FriendId);
 

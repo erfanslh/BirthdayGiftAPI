@@ -277,5 +277,73 @@ namespace BirthdayApp.Tests.Repository
         }
 
         #endregion
+
+        #region IsFriendAsync
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task IsFriendAsync_is_true_for_an_accepted_friendship_in_either_direction(bool reversed)
+        {
+            await InsertAsync(_requester, _receiver, FriendshipStatus.Accepted);
+
+            var result = reversed
+                ? await _repository.IsFriendAsync(_receiver.Id, _requester.Id)
+                : await _repository.IsFriendAsync(_requester.Id, _receiver.Id);
+
+            result.Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData(FriendshipStatus.Pending)]
+        [InlineData(FriendshipStatus.Rejected)]
+        [InlineData(FriendshipStatus.Blocked)]
+        public async Task IsFriendAsync_is_false_when_the_friendship_is_not_accepted(FriendshipStatus status)
+        {
+            await InsertAsync(_requester, _receiver, status);
+
+            (await _repository.IsFriendAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+            (await _repository.IsFriendAsync(_receiver.Id, _requester.Id)).Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task IsFriendAsync_is_false_when_there_is_no_friendship()
+        {
+            (await _repository.IsFriendAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task IsFriendAsync_ignores_a_self_friendship_row(bool rowBelongsToSecondUser)
+        {
+            var self = rowBelongsToSecondUser ? _receiver : _requester;
+            await InsertAsync(self, self, FriendshipStatus.Accepted);
+
+            (await _repository.IsFriendAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+            (await _repository.IsFriendAsync(_receiver.Id, _requester.Id)).Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task IsFriendAsync_with_yourself_is_false()
+        {
+            await InsertAsync(_requester, _requester, FriendshipStatus.Accepted);
+
+            (await _repository.IsFriendAsync(_requester.Id, _requester.Id)).Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task IsFriendAsync_ignores_friendships_with_other_users()
+        {
+            var other = CreateUser("other@example.test");
+            _db.Users.Add(other);
+            await _db.SaveChangesAsync();
+            await InsertAsync(_requester, other, FriendshipStatus.Accepted);
+            await InsertAsync(other, _receiver, FriendshipStatus.Accepted);
+
+            (await _repository.IsFriendAsync(_requester.Id, _receiver.Id)).Should().BeFalse();
+        }
+
+        #endregion
     }
 }
