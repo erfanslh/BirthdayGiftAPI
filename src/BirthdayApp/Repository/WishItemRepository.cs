@@ -33,6 +33,17 @@ namespace BirthdayApp.Repository
             return await _context.WishItems.Where(x => x.OwnerId == userId).AsNoTracking().ToListAsync();
         }
 
+        public async Task<IEnumerable<WishItem>> GetBookedByUserAsync(string userId)
+        {
+            return await _context.WishItems
+                .AsNoTracking()
+                .Include(w => w.Owner)
+                .Where(w => w.BookedByUser == userId)
+                .OrderBy(w => w.Owner!.Name)
+                .ThenBy(w => w.Title)
+                .ToListAsync();
+        }
+
         public Task SaveChangesAsync()
         {
             return _context.SaveChangesAsync();

@@ -33,6 +33,11 @@ namespace BirthdayApp.AutoMapper
                 .ForMember(dest => dest.BookedByMe, opt => opt.MapFrom((src, _, _, context) =>
                     src.BookedByUser != null && src.BookedByUser == (string)context.Items[ViewerId]));
             CreateMap<WishItem, MyWishDTO>();
+            // Owner must be loaded (Include) before mapping.
+            CreateMap<WishItem, MyBookingDTO>()
+                .ForMember(dest => dest.WishId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner!.Name))
+                .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate));
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
                 .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));

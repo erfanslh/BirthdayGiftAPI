@@ -7,6 +7,8 @@ namespace BirthdayApp.Repository
         Task<IEnumerable<WishItem>> GetUserWishListAsync(string userId);
         Task <WishItem?> GetByIdAsync(int id);
         Task<WishItem> AddAsync(WishItem wishList);
+        // wishes booked by the user, with their owner loaded, sorted by owner name then title
+        Task<IEnumerable<WishItem>> GetBookedByUserAsync(string userId);
         Task<WishItem?> Remove(WishItem wishList);
         // Atomic booking writes: the check and the write happen in one SQL statement, so two requests
         // can never both succeed. They run immediately (no SaveChangesAsync) and return false when the

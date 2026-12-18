@@ -25,6 +25,8 @@ namespace BirthdayApp.Tests.Integration
             "POST api/wishes/{id}/booking",
             "DELETE api/wishes/{id}/booking",
 
+            "GET api/bookings",
+
             "GET api/friends",
             "DELETE api/friends/{friendId}",
             "GET api/friends/{friendId}/wishes",

@@ -23,6 +23,10 @@ namespace BirthdayApp
                 .WithMany(x => x.WishItems)
                 .HasForeignKey(x => x.OwnerId);
 
+            // "My bookings" and releasing bookings look wishes up by their booker.
+            model.Entity<WishItem>()
+                .HasIndex(x => x.BookedByUser);
+
 
             // Friendship Table
             model.Entity<Friendship>()

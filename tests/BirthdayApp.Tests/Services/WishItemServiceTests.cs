@@ -186,6 +186,26 @@ namespace BirthdayApp.Tests.Services
 
         #endregion
 
+        #region GetMyBookings
+
+        [Fact]
+        public async Task GetMyBookingsAsync_maps_the_wish_and_its_owner()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia", BirthDate = new DateOnly(1990, 5, 17) };
+            _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
+
+            var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();
+
+            result.WishId.Should().Be(WishId);
+            result.Title.Should().Be("Book");
+            result.OwnerId.Should().Be(OwnerId);
+            result.OwnerName.Should().Be("Olivia");
+            result.OwnerBirthDate.Should().Be(new DateOnly(1990, 5, 17));
+        }
+
+        #endregion
+
         #region GetFriendWishes
 
         [Fact]
