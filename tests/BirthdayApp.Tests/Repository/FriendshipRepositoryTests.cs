@@ -189,22 +189,28 @@ namespace BirthdayApp.Tests.Repository
             result.Should().BeNull();
         }
 
-        [Fact]
-        public async Task AcceptedFriendshipAsync_returns_null_when_friendship_is_only_pending()
+        [Theory]
+        [InlineData(FriendshipStatus.Pending)]
+        [InlineData(FriendshipStatus.Rejected)]
+        [InlineData(FriendshipStatus.Blocked)]
+        public async Task AcceptedFriendshipAsync_returns_null_when_friendship_is_not_accepted(FriendshipStatus status)
         {
-            await AddFriendshipAsync(FriendshipStatus.Pending);
+            await AddFriendshipAsync(status);
 
-            var result = await _repository.AcceptedFriendshipAsync(_requester.Id, _receiver.Id);
-
-            result.Should().BeNull();
+            (await _repository.AcceptedFriendshipAsync(_requester.Id, _receiver.Id)).Should().BeNull();
+            (await _repository.AcceptedFriendshipAsync(_receiver.Id, _requester.Id)).Should().BeNull();
         }
 
-        [Fact]
-        public async Task AcceptedFriendshipAsync_returns_friendship_when_accepted()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task AcceptedFriendshipAsync_finds_the_friendship_from_either_side(bool askedByReceiver)
         {
             var friendship = await AddFriendshipAsync(FriendshipStatus.Accepted);
 
-            var result = await _repository.AcceptedFriendshipAsync(_requester.Id, _receiver.Id);
+            var result = askedByReceiver
+                ? await _repository.AcceptedFriendshipAsync(_receiver.Id, _requester.Id)
+                : await _repository.AcceptedFriendshipAsync(_requester.Id, _receiver.Id);
 
             result.Should().NotBeNull();
             result!.Id.Should().Be(friendship.Id);

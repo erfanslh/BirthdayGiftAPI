@@ -54,24 +54,6 @@ namespace BirthdayApp.Services
             return request;
         }
 
-        public async Task<FriendshipDTO> AcceptedFriendsAsync(string requesterId, string receiverId)
-        {
-            var final = await _repository.AcceptedFriendshipAsync(requesterId, receiverId);
-            if (final is null)
-            {
-                throw new NotFoundException("You have no friends yet");
-            }
-            return _mapper.Map<FriendshipDTO>(final);
-        }
-        public async Task<FriendshipDTO> PendingFriendRequestsAsync(string requesterId, string receiverId)
-        {
-            var final = await _repository.PendingRequestAsync(requesterId, receiverId);
-            if (final is null)
-            {
-                throw new NotFoundException("You have not any friend Request received");
-            }
-            return _mapper.Map<FriendshipDTO>(final);
-        }
         public async Task DeclineAsync(int friendshipId, string userId)
         {
             var request = await GetPendingRequestForReceiverAsync(friendshipId, userId);
@@ -132,7 +114,7 @@ namespace BirthdayApp.Services
             var checkFriendship = await _repository.GetFriendshipAsync(requesterId, receiverId);
             if (checkFriendship is null)
             {
-                throw new NotFoundException($"there is no Friendship between user id: {requesterId} and {receiverId} to undo Request");
+                throw new NotFoundException("You have no friend request to this user to undo.");
             }
             if (checkFriendship.Status != FriendshipStatus.Pending)
             {
@@ -144,17 +126,19 @@ namespace BirthdayApp.Services
             return _mapper.Map<FriendshipDTO>(checkFriendship);
         }
 
-        public async Task<FriendshipDTO> Unfriend(string requesterId,string receiverId)
+        /// <summary>
+        /// Either user of an accepted friendship can end it, no matter who sent the request.
+        /// </summary>
+        public async Task<FriendshipDTO> UnfriendAsync(string userId, string friendId)
         {
-            var Findfriendship = await _repository.AcceptedFriendshipAsync(requesterId, receiverId);
-            if (Findfriendship is null)
+            var friendship = await _repository.AcceptedFriendshipAsync(userId, friendId);
+            if (friendship is null)
             {
-                throw new NotFoundException($"You have no Friendship with {receiverId}");
+                throw new NotFoundException("You are not friends with this user.");
             }
-            await _repository.Remove(Findfriendship.Id);
+            await _repository.Remove(friendship.Id);
             await _repository.SaveChangesAsync();
-            return _mapper.Map<FriendshipDTO>(Findfriendship);
-
+            return _mapper.Map<FriendshipDTO>(friendship);
         }
     }
 }

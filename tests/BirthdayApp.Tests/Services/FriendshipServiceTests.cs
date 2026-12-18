@@ -222,32 +222,44 @@ namespace BirthdayApp.Tests.Services
         }
 
         [Fact]
-        public async Task Unfriend_throws_when_no_accepted_friendship_exists()
+        public async Task UnfriendAsync_throws_when_no_accepted_friendship_exists()
         {
             _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns((Friendship?)null);
 
-            var act = () => _service.Unfriend(RequesterId, ReceiverId);
+            var act = () => _service.UnfriendAsync(RequesterId, ReceiverId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
             await _repository.DidNotReceive().Remove(Arg.Any<int>());
+            await _repository.DidNotReceive().SaveChangesAsync();
         }
 
         [Fact]
-        public async Task Unfriend_removes_accepted_friendship()
+        public async Task UnfriendAsync_removes_accepted_friendship()
         {
             _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Accepted));
 
-            await _service.Unfriend(RequesterId, ReceiverId);
+            await _service.UnfriendAsync(RequesterId, ReceiverId);
 
             await _repository.Received(1).Remove(1);
         }
 
         [Fact]
-        public async Task Unfriend_saves_exactly_once()
+        public async Task UnfriendAsync_by_the_original_receiver_removes_the_friendship()
+        {
+            _repository.AcceptedFriendshipAsync(ReceiverId, RequesterId).Returns(CreateFriendship(FriendshipStatus.Accepted));
+
+            await _service.UnfriendAsync(ReceiverId, RequesterId);
+
+            await _repository.Received(1).Remove(1);
+            await _repository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnfriendAsync_saves_exactly_once()
         {
             _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Accepted));
 
-            await _service.Unfriend(RequesterId, ReceiverId);
+            await _service.UnfriendAsync(RequesterId, ReceiverId);
 
             await _repository.Received(1).SaveChangesAsync();
         }

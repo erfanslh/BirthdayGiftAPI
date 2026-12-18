@@ -10,8 +10,6 @@ namespace BirthdayApp.Services
         Task DeclineAsync(int friendshipId, string userId);
         Task<IEnumerable<FriendshipDTO>> GetFriendAsync(string userId);
         Task<IEnumerable<FriendshipDTO>> GetPendingResultAsync(string userId);
-        Task<FriendshipDTO> AcceptedFriendsAsync(string requesterId, string receiverId);
-        Task<FriendshipDTO> PendingFriendRequestsAsync(string requesterId, string receiverId);
-        Task<FriendshipDTO> Unfriend(string requesterId, string receiverId);
+        Task<FriendshipDTO> UnfriendAsync(string userId, string friendId);
     }
 }
