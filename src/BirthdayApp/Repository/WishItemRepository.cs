@@ -38,10 +38,24 @@ namespace BirthdayApp.Repository
             return _context.SaveChangesAsync();
         }
 
-        public Task<WishItem?> Update(WishItem wishList)
+        public async Task<bool> TryBookAsync(int wishId, string userId)
         {
-            _context.WishItems.Update(wishList);
-            return Task.FromResult(wishList)!;
+            var updated = await _context.WishItems
+                .Where(w => w.Id == wishId && !w.IsBooked)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(w => w.IsBooked, true)
+                    .SetProperty(w => w.BookedByUser, userId));
+            return updated == 1;
+        }
+
+        public async Task<bool> TryUnbookAsync(int wishId, string userId)
+        {
+            var updated = await _context.WishItems
+                .Where(w => w.Id == wishId && w.IsBooked && w.BookedByUser == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(w => w.IsBooked, false)
+                    .SetProperty(w => w.BookedByUser, (string?)null));
+            return updated == 1;
         }
 
         public async Task<IEnumerable<WishItem>> ViewFriendsWishList(string friendId)
