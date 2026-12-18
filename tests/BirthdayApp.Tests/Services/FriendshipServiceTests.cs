@@ -16,15 +16,18 @@ namespace BirthdayApp.Tests.Services
 
         private readonly IFriendshipRepository _repository = Substitute.For<IFriendshipRepository>();
         private readonly IMapper _mapper = Substitute.For<IMapper>();
+        private readonly UserManager<ApplicationUser> _userManager = Substitute.For<UserManager<ApplicationUser>>(
+            Substitute.For<IUserStore<ApplicationUser>>(),
+            null, null, null, null, null, null, null, null);
         private readonly FriendshipService _service;
 
         public FriendshipServiceTests()
         {
-            var userManager = Substitute.For<UserManager<ApplicationUser>>(
-                Substitute.For<IUserStore<ApplicationUser>>(),
-                null, null, null, null, null, null, null, null);
-            _service = new FriendshipService(_repository, _mapper, userManager);
+            _service = new FriendshipService(_repository, _mapper, _userManager);
         }
+
+        private void ReceiverExists() =>
+            _userManager.FindByIdAsync(ReceiverId).Returns(new ApplicationUser { Id = ReceiverId, Name = "Receiver" });
 
         private static Friendship CreateFriendship(FriendshipStatus status) => new()
         {
@@ -259,9 +262,13 @@ namespace BirthdayApp.Tests.Services
             await _repository.Received(1).GetFriendshipAsync(RequesterId, ReceiverId);
         }
 
+        #region SendRequest
+
         [Fact]
         public async Task SendRequestAsync_adds_pending_request_and_saves_exactly_once()
         {
+            ReceiverExists();
+
             await _service.SendRequestAsync(RequesterId, ReceiverId);
 
             await _repository.Received(1).AddAsync(Arg.Is<Friendship>(f =>
@@ -270,5 +277,44 @@ namespace BirthdayApp.Tests.Services
                 f.Status == FriendshipStatus.Pending));
             await _repository.Received(1).SaveChangesAsync();
         }
+
+        [Fact]
+        public async Task SendRequestAsync_to_yourself_is_refused()
+        {
+            _userManager.FindByIdAsync(RequesterId).Returns(new ApplicationUser { Id = RequesterId, Name = "Me" });
+
+            var act = () => _service.SendRequestAsync(RequesterId, RequesterId);
+
+            await act.Should().ThrowExactlyAsync<BadRequestException>();
+            await _repository.DidNotReceive().AddAsync(Arg.Any<Friendship>());
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task SendRequestAsync_to_unknown_user_is_not_found()
+        {
+            _userManager.FindByIdAsync(ReceiverId).Returns((ApplicationUser?)null);
+
+            var act = () => _service.SendRequestAsync(RequesterId, ReceiverId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+            await _repository.DidNotReceive().AddAsync(Arg.Any<Friendship>());
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task SendRequestAsync_with_an_active_relationship_is_a_conflict()
+        {
+            ReceiverExists();
+            _repository.ExistsActiveBetweenAsync(RequesterId, ReceiverId).Returns(true);
+
+            var act = () => _service.SendRequestAsync(RequesterId, ReceiverId);
+
+            await act.Should().ThrowExactlyAsync<ConflictException>();
+            await _repository.DidNotReceive().AddAsync(Arg.Any<Friendship>());
+            await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        #endregion
     }
 }

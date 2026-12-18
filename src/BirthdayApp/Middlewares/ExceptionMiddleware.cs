@@ -1,6 +1,8 @@
 ﻿using BirthdayApp.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BirthdayApp.Middlewares
 {
@@ -36,7 +38,14 @@ namespace BirthdayApp.Middlewares
                     throw;
                 }
 
-                await WriteProblemDetailsAsync(httpContext, ex);
+                var translated = Translate(ex);
+                if (!ReferenceEquals(translated, ex))
+                {
+                    _logger.LogWarning(ex, "Unique constraint violation for {Method} {Path}",
+                        httpContext.Request.Method, httpContext.Request.Path);
+                }
+
+                await WriteProblemDetailsAsync(httpContext, translated);
             }
         }
 
@@ -72,6 +81,13 @@ namespace BirthdayApp.Middlewares
                 }
             });
         }
+
+        // A unique constraint can still be hit when two requests race past the service checks;
+        // that is a conflict for the client, not a server error. The database message stays in the log.
+        private static Exception Translate(Exception exception) =>
+            exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
+                ? new ConflictException("The change conflicts with existing data.")
+                : exception;
 
         private static int MapStatusCode(Exception exception) => exception switch
         {
