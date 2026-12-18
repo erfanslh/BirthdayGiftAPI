@@ -92,6 +92,10 @@ namespace BirthdayApp.Services
         public async Task<FriendshipDTO> GetFriendshipByIdAsync(int friendshipId)
         {
             var friendship = await _repository.GetByIdAsync(friendshipId);
+            if (friendship is null)
+            {
+                throw new NotFoundException("The friendship that u have requested is not found");
+            }
             return _mapper.Map<FriendshipDTO>(friendship);
         }
 
