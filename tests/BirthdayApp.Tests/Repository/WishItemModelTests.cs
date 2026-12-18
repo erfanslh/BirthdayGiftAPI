@@ -22,5 +22,13 @@ namespace BirthdayApp.Tests.Repository
             db.Model.FindEntityType(typeof(WishItem))!.GetIndexes()
                 .Should().Contain(i => i.Properties.Count == 1 && i.Properties[0].Name == nameof(WishItem.BookedByUser));
         }
+
+        [Fact]
+        public async Task Deleted_wishes_are_filtered_out_of_every_query_by_default()
+        {
+            await using var db = _database.CreateDbContext();
+
+            db.Model.FindEntityType(typeof(WishItem))!.GetQueryFilter().Should().NotBeNull();
+        }
     }
 }

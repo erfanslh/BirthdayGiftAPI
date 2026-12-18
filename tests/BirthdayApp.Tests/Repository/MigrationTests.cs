@@ -88,6 +88,34 @@ namespace BirthdayApp.Tests.Repository
         }
 
         [Fact]
+        public async Task Upgrading_from_InitialCreate_leaves_existing_wishes_active()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.GetService<IMigrator>().MigrateAsync(InitialCreate);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('owner', 'Owner', DATE '1990-01-01', false, false, false, false, 0);
+
+                    INSERT INTO "Wishlists" ("Title", "IsBooked", "OwnerId")
+                    VALUES ('Book', false, 'owner');
+                    """);
+            }
+
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "WishItems" WHERE "Title" = 'Book' AND "DeletedAt" IS NULL"""))
+                .Should().Be(1);
+        }
+
+        [Fact]
         public async Task Rolling_back_to_InitialCreate_keeps_existing_wishes()
         {
             await using (var db = CreateDbContext())

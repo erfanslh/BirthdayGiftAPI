@@ -149,6 +149,9 @@ namespace BirthdayApp.Migrations
                     b.Property<string>("BookedByUser")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 

@@ -10,6 +10,9 @@
         public string? BookedByUser { get; set; }
         public string OwnerId { get; set; } = null!;
 
+        /// <summary>When the owner deleted the wish; null while it is active (soft delete).</summary>
+        public DateTime? DeletedAt { get; set; }
+
         public ApplicationUser? Owner { get; set; } 
 
     }
