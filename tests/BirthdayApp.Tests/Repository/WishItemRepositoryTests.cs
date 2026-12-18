@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
 
 namespace BirthdayApp.Tests.Repository
 {
@@ -52,6 +53,64 @@ namespace BirthdayApp.Tests.Repository
 
             result.Should().ContainSingle().Which.Title.Should().Be("Mine");
             result[0].Owner!.Name.Should().Be("Owner");
+        }
+
+        [Fact]
+        public async Task GetBookedByUserAsync_includes_wishes_the_owner_deleted()
+        {
+            await SoftDeleteAsync("Mine");
+            await using var db = _database.CreateDbContext();
+
+            var result = await new WishItemRepository(db).GetBookedByUserAsync(_booker.Id);
+
+            result.Should().ContainSingle().Which.DeletedAt.Should().NotBeNull();
+        }
+
+        [Fact]
+        public async Task Remove_only_marks_the_wish_deleted_after_save()
+        {
+            await using (var db = _database.CreateDbContext())
+            {
+                var repository = new WishItemRepository(db);
+                var wish = await db.WishItems.SingleAsync(w => w.Title == "Mine");
+                await repository.Remove(wish);
+                await repository.SaveChangesAsync();
+            }
+
+            await using var check = _database.CreateDbContext();
+            var stored = await check.WishItems.IgnoreQueryFilters().SingleAsync(w => w.Title == "Mine");
+            stored.DeletedAt.Should().NotBeNull();
+            stored.IsBooked.Should().BeTrue();
+            stored.BookedByUser.Should().Be(_booker.Id);
+        }
+
+        [Fact]
+        public async Task Deleted_wishes_are_hidden_from_the_owners_list_and_get_by_id()
+        {
+            var id = await SoftDeleteAsync("Free");
+            await using var db = _database.CreateDbContext();
+            var repository = new WishItemRepository(db);
+
+            (await repository.GetUserWishListAsync(_owner.Id)).Select(w => w.Title).Should().BeEquivalentTo("Mine", "Theirs");
+            (await repository.GetByIdAsync(id)).Should().BeNull();
+        }
+
+        [Fact]
+        public async Task TryBookAsync_does_not_book_a_deleted_wish()
+        {
+            var id = await SoftDeleteAsync("Free");
+            await using var db = _database.CreateDbContext();
+
+            (await new WishItemRepository(db).TryBookAsync(id, _booker.Id)).Should().BeFalse();
+        }
+
+        private async Task<int> SoftDeleteAsync(string title)
+        {
+            await using var db = _database.CreateDbContext();
+            var wish = await db.WishItems.SingleAsync(w => w.Title == title);
+            wish.DeletedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return wish.Id;
         }
 
         [Fact]
