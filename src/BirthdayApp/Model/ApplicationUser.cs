@@ -7,7 +7,7 @@ namespace BirthdayApp.Model
         public string Name { get; set; } = null!;
         public DateOnly BirthDate { get; set; }
 
-        public ICollection<WishList> wishLists = new List<WishList>();
+        public ICollection<WishItem> WishItems { get; set; } = new List<WishItem>();
 
         public ICollection<Friendship> SentFriendRequests { get; set; } = new List<Friendship>();
         public ICollection<Friendship> ReceivedFriendRequests { get; set; } = new List<Friendship>();

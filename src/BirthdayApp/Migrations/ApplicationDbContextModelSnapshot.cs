@@ -124,7 +124,7 @@ namespace BirthdayApp.Migrations
                     b.ToTable("Friendships");
                 });
 
-            modelBuilder.Entity("BirthdayApp.Model.WishList", b =>
+            modelBuilder.Entity("BirthdayApp.Model.WishItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -156,7 +156,7 @@ namespace BirthdayApp.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("Wishlists");
+                    b.ToTable("WishItems");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -310,10 +310,10 @@ namespace BirthdayApp.Migrations
                     b.Navigation("Requester");
                 });
 
-            modelBuilder.Entity("BirthdayApp.Model.WishList", b =>
+            modelBuilder.Entity("BirthdayApp.Model.WishItem", b =>
                 {
                     b.HasOne("BirthdayApp.Model.ApplicationUser", "Owner")
-                        .WithMany("wishLists")
+                        .WithMany("WishItems")
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -378,7 +378,7 @@ namespace BirthdayApp.Migrations
 
                     b.Navigation("SentFriendRequests");
 
-                    b.Navigation("wishLists");
+                    b.Navigation("WishItems");
                 });
 #pragma warning restore 612, 618
         }

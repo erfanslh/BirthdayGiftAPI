@@ -5,15 +5,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using System.Security.Claims;
 
-namespace BirthdayApp.Controller
+namespace BirthdayApp.Controllers
 {
     [ApiController]
     [Route("api/wishes")]
     [Authorize]
-    public class WishListController : ControllerBase
+    public class WishesController : ControllerBase
     {
-        private readonly IWishListServices _services;
-        public WishListController(IWishListServices services)
+        private readonly IWishItemService _services;
+        public WishesController(IWishItemService services)
         {
             _services = services;
         }
@@ -31,10 +31,10 @@ namespace BirthdayApp.Controller
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddWish(AddWishListDTO addWishListDTO)
+        public async Task<IActionResult> AddWish(AddWishItemDTO addWishItemDTO)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var wishes = await _services.AddAsync(userId!, addWishListDTO);
+            var wishes = await _services.AddAsync(userId!, addWishItemDTO);
 
             return Ok(wishes);
         }
@@ -76,7 +76,7 @@ namespace BirthdayApp.Controller
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateWish(int id, UpdateWishListDTO dto)
+        public async Task<IActionResult> UpdateWish(int id, UpdateWishItemDTO dto)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); 
             if (userId == null)

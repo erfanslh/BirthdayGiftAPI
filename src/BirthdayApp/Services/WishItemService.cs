@@ -7,32 +7,32 @@ using System.Data;
 
 namespace BirthdayApp.Services
 {
-    public class WishListService : IWishListServices
+    public class WishItemService : IWishItemService
     {
         private readonly IMapper _mapper;
-        private readonly IWishListRepository _wishRepository;
+        private readonly IWishItemRepository _wishRepository;
         private readonly IFriendshipRepository _friendshipRepository;
-        public WishListService(IMapper mapper, IWishListRepository repository, IFriendshipRepository friendshipRepository)
+        public WishItemService(IMapper mapper, IWishItemRepository repository, IFriendshipRepository friendshipRepository)
         {
             _mapper = mapper;
             _wishRepository = repository;
             _friendshipRepository = friendshipRepository;
         }
 
-        public async Task<WishListDTO> AddAsync(string userid, AddWishListDTO addWishListDTO)
+        public async Task<WishItemDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO)
         {
-            var addWish = _mapper.Map<WishList>(addWishListDTO);
+            var addWish = _mapper.Map<WishItem>(addWishItemDTO);
             addWish.OwnerId = userid;
             addWish.IsBooked = false;
 
             await _wishRepository.AddAsync(addWish);
             await _wishRepository.SaveChangesAsync();
 
-            return _mapper.Map<WishListDTO>(addWish);
+            return _mapper.Map<WishItemDTO>(addWish);
         }
 
         #region Book_Unbook
-        public async Task<WishListDTO> BookWishAsync(int id, string bookedByUser)
+        public async Task<WishItemDTO> BookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
             if (bookWish == null)
@@ -60,10 +60,10 @@ namespace BirthdayApp.Services
 
             await _wishRepository.Update(bookWish);
             await _wishRepository.SaveChangesAsync();
-            return _mapper.Map<WishListDTO>(bookWish);
+            return _mapper.Map<WishItemDTO>(bookWish);
 
         }
-        public async Task<WishListDTO> UnBookWishAsync(int id, string bookedByUser)
+        public async Task<WishItemDTO> UnBookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
             if (bookWish == null || bookWish.IsBooked == false)
@@ -80,11 +80,11 @@ namespace BirthdayApp.Services
 
             await _wishRepository.Update(bookWish);
             await _wishRepository.SaveChangesAsync();
-            return _mapper.Map<WishListDTO>(bookWish);
+            return _mapper.Map<WishItemDTO>(bookWish);
         }
         #endregion
 
-        public async Task<WishListDTO> DeleteAsync(int id, string userid)
+        public async Task<WishItemDTO> DeleteAsync(int id, string userid)
         {
             var findWish = await _wishRepository.GetByIdAsync(id);
             if (findWish == null || findWish.OwnerId != userid)
@@ -94,26 +94,26 @@ namespace BirthdayApp.Services
             await _wishRepository.Remove(findWish);
             await _wishRepository.SaveChangesAsync();
 
-            return _mapper.Map<WishListDTO>(findWish);
+            return _mapper.Map<WishItemDTO>(findWish);
         }
 
-        public async Task<WishListDTO> GetByIdAsync(int id, string userid)
+        public async Task<WishItemDTO> GetByIdAsync(int id, string userid)
         {
             var findId = await _wishRepository.GetByIdAsync(id);
             if (findId == null || findId.OwnerId != userid)
             {
                 throw new NotFoundException($"A wishlist with id: {id} could not be found");
             }
-            return _mapper.Map<WishListDTO>(findId);
+            return _mapper.Map<WishItemDTO>(findId);
         }
 
-        public async Task<IEnumerable<WishListDTO>> GetMyWishListAsync(string userid)
+        public async Task<IEnumerable<WishItemDTO>> GetMyWishListAsync(string userid)
         {
             var getUserList = await _wishRepository.GetUserWishListAsync(userid);
-            return _mapper.Map<IEnumerable<WishListDTO>>(getUserList);
+            return _mapper.Map<IEnumerable<WishItemDTO>>(getUserList);
         }
 
-        public async Task<WishListDTO> UpdateAsync(int id, string userid, UpdateWishListDTO updateDto)
+        public async Task<WishItemDTO> UpdateAsync(int id, string userid, UpdateWishItemDTO updateDto)
         {
             var wishList = await _wishRepository.GetByIdAsync(id);
             if (wishList == null)
@@ -127,10 +127,10 @@ namespace BirthdayApp.Services
 
             await _wishRepository.Update(wishList);
             await _wishRepository.SaveChangesAsync();
-            return _mapper.Map<WishListDTO>(updateDto);
+            return _mapper.Map<WishItemDTO>(updateDto);
         }
 
-        public async Task<IEnumerable<WishListDTO>> ViewFriendsWishList(string friendId, string userid)
+        public async Task<IEnumerable<WishItemDTO>> ViewFriendsWishList(string friendId, string userid)
         {
             var checkFriendship = await _friendshipRepository.IsFriend(friendId, userid);
             if (checkFriendship != true)
@@ -142,7 +142,7 @@ namespace BirthdayApp.Services
             {
                 throw new NotFoundException($"There is no wishlist for user {friendId}");
             }
-            return _mapper.Map<IEnumerable<WishListDTO>>(getFriendList);
+            return _mapper.Map<IEnumerable<WishItemDTO>>(getFriendList);
         }
     }
 }

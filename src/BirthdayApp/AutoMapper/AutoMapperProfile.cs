@@ -13,12 +13,12 @@ namespace BirthdayApp.AutoMapper
             CreateMap<RegisterDTO, ApplicationUser>(MemberList.Source)
                 .ForMember(m => m.UserName, opt => opt.MapFrom(src => src.Email))
                 .ForSourceMember(src => src.Password, opt => opt.DoNotValidate());
-            CreateMap<AddWishListDTO, WishList>(MemberList.Source);
-            CreateMap<UpdateWishListDTO, WishList>(MemberList.Source);
-            CreateMap<UpdateWishListDTO, WishListDTO>(MemberList.Source);
+            CreateMap<AddWishItemDTO, WishItem>(MemberList.Source);
+            CreateMap<UpdateWishItemDTO, WishItem>(MemberList.Source);
+            CreateMap<UpdateWishItemDTO, WishItemDTO>(MemberList.Source);
 
             // Entity -> response DTO maps are validated against the response (every field filled).
-            CreateMap<WishList, WishListDTO>();
+            CreateMap<WishItem, WishItemDTO>();
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
                 .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));

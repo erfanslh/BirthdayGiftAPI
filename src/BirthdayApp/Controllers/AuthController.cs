@@ -12,18 +12,18 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
-namespace BirthdayApp.Controller
+namespace BirthdayApp.Controllers
 {
     [Route("api/auth")]
     [ApiController]
-    public class AuthControllers : ControllerBase
+    public class AuthController : ControllerBase
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly JwtOptions _jwtOptions;
         private readonly IMapper _mapper;
 
-        public AuthControllers(UserManager<ApplicationUser> userManager,
+        public AuthController(UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager, IOptions<JwtOptions> jwtOptions, IMapper mapper)
         {
             _userManager = userManager;

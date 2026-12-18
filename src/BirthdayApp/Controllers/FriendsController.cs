@@ -5,16 +5,16 @@ using Microsoft.AspNetCore.Mvc;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
 
-namespace BirthdayApp.Controller
+namespace BirthdayApp.Controllers
 {
     [ApiController]
     [Route("api/friends")]
     [Authorize]
-    public class FriendshipController : ControllerBase
+    public class FriendsController : ControllerBase
     {
         
         private readonly IFriendshipService _service;
-        public FriendshipController(IFriendshipService service)
+        public FriendsController(IFriendshipService service)
         {
             _service = service;
         }

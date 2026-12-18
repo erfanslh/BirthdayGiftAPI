@@ -28,10 +28,10 @@ namespace BirthdayApp.Tests.AutoMapper
             maps.Should().BeEquivalentTo(new[]
             {
                 (typeof(RegisterDTO), typeof(ApplicationUser)),
-                (typeof(AddWishListDTO), typeof(WishList)),
-                (typeof(UpdateWishListDTO), typeof(WishList)),
-                (typeof(UpdateWishListDTO), typeof(WishListDTO)),
-                (typeof(WishList), typeof(WishListDTO)),
+                (typeof(AddWishItemDTO), typeof(WishItem)),
+                (typeof(UpdateWishItemDTO), typeof(WishItem)),
+                (typeof(UpdateWishItemDTO), typeof(WishItemDTO)),
+                (typeof(WishItem), typeof(WishItemDTO)),
                 (typeof(Friendship), typeof(FriendshipDTO)),
             });
         }

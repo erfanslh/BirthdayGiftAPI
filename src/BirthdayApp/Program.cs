@@ -83,9 +83,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();
 
-//WishList - Repository and Service
-builder.Services.AddScoped<IWishListRepository, WishListRepository>();
-builder.Services.AddScoped<IWishListServices, WishListService>();
+//WishItem - Repository and Service
+builder.Services.AddScoped<IWishItemRepository, WishItemRepository>();
+builder.Services.AddScoped<IWishItemService, WishItemService>();
 
 
 
