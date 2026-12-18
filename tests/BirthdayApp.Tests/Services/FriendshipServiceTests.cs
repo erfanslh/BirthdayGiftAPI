@@ -170,6 +170,38 @@ namespace BirthdayApp.Tests.Services
         }
 
         [Fact]
+        public async Task Unfriend_saves_exactly_once()
+        {
+            _repository.AcceptedFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Accepted));
+
+            await _service.Unfriend(RequesterId, ReceiverId);
+
+            await _repository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UndoRequestAsync_loads_the_request_only_once()
+        {
+            _repository.GetFriendshipAsync(RequesterId, ReceiverId).Returns(CreateFriendship(FriendshipStatus.Pending));
+
+            await _service.UndoRequestAsync(RequesterId, ReceiverId);
+
+            await _repository.Received(1).GetFriendshipAsync(RequesterId, ReceiverId);
+        }
+
+        [Fact]
+        public async Task SendRequestAsync_adds_pending_request_and_saves_exactly_once()
+        {
+            await _service.SendRequestAsync(RequesterId, ReceiverId);
+
+            await _repository.Received(1).AddAsync(Arg.Is<Friendship>(f =>
+                f.RequesterId == RequesterId &&
+                f.ReceiverId == ReceiverId &&
+                f.Status == FriendshipStatus.Pending));
+            await _repository.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
         public async Task GetFriendshipByIdAsync_throws_when_friendship_not_found()
         {
             _repository.GetByIdAsync(1).Returns((Friendship?)null);
