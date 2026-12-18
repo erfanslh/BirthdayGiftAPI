@@ -147,7 +147,13 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 
 #endregion
 
-builder.Services.AddAuthorization();
+// Secure by default: every endpoint requires an authenticated user unless it is marked [AllowAnonymous].
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddProblemDetails();
 
 #region CORS
