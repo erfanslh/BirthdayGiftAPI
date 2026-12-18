@@ -1,6 +1,6 @@
 ﻿namespace BirthdayApp.DTO
 {
-    public class UpdateWishListDTO
+    public class AddWishItemDTO
     {
         public string Title { get; set; } = null!;
         public string? Description { get; set; }

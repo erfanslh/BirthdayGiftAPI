@@ -1,6 +1,8 @@
-﻿namespace BirthdayApp.Model
+﻿using BirthdayApp.Model;
+
+namespace BirthdayApp.DTO
 {
-    public class WishList
+    public class WishItemDTO
     {
         public int Id { get; set; }
         public string Title { get; set; } = null!;
@@ -9,8 +11,5 @@
         public bool IsBooked { get; set; }
         public string? BookedByUser { get; set; }
         public string OwnerId { get; set; } = null!;
-
-        public ApplicationUser? Owner { get; set; } 
-
     }
 }

@@ -11,16 +11,16 @@ namespace BirthdayApp
         {
                 
         }
-        public DbSet<WishList> Wishlists { get; set; }
+        public DbSet<WishItem> WishItems { get; set; }
         public DbSet<Friendship> Friendships { get; set; }
         protected override void OnModelCreating(ModelBuilder model)
         {
             base.OnModelCreating(model);
 
-            // WishList Table
-            model.Entity<WishList>()
+            // WishItem Table
+            model.Entity<WishItem>()
                 .HasOne(x => x.Owner)
-                .WithMany(x => x.wishLists)
+                .WithMany(x => x.WishItems)
                 .HasForeignKey(x => x.OwnerId);
 
 

@@ -105,6 +105,7 @@ docs: B-AgentRules. add CLAUDE.md with agent rules
 
 - Never edit or delete a migration that is already in `main`, except inside ticket B-Postgres (fresh `InitialCreate`).
 - Generate migrations with `dotnet ef migrations add`; never hand-write them. Use a descriptive PascalCase name.
+- Always read the generated migration. If EF scaffolds `DropTable`/`DropColumn` + create for what is really a rename (data loss), correct the `Up`/`Down` to `RenameTable`/`RenameColumn` (keep the generated Designer and snapshot), explain it in a comment, and add a test that upgrades an existing database and checks the data survives (see `Repository/MigrationTests.cs`).
 - Do not run `dotnet ef database drop` or anything that deletes data without asking.
 
 ## Secrets and configuration

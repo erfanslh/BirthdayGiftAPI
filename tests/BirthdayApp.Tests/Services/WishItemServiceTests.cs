@@ -9,7 +9,7 @@ using NSubstitute;
 
 namespace BirthdayApp.Tests.Services
 {
-    public class WishListServiceTests
+    public class WishItemServiceTests
     {
         private const string OwnerId = "owner";
         private const string FriendId = "friend";
@@ -17,16 +17,16 @@ namespace BirthdayApp.Tests.Services
         private const int WishId = 1;
 
         private readonly IMapper _mapper = Substitute.For<IMapper>();
-        private readonly IWishListRepository _wishRepository = Substitute.For<IWishListRepository>();
+        private readonly IWishItemRepository _wishRepository = Substitute.For<IWishItemRepository>();
         private readonly IFriendshipRepository _friendshipRepository = Substitute.For<IFriendshipRepository>();
-        private readonly WishListService _service;
+        private readonly WishItemService _service;
 
-        public WishListServiceTests()
+        public WishItemServiceTests()
         {
-            _service = new WishListService(_mapper, _wishRepository, _friendshipRepository);
+            _service = new WishItemService(_mapper, _wishRepository, _friendshipRepository);
         }
 
-        private static WishList CreateWish(bool isBooked = false, string? bookedByUser = null) => new()
+        private static WishItem CreateWish(bool isBooked = false, string? bookedByUser = null) => new()
         {
             Id = WishId,
             Title = "Book",
@@ -35,14 +35,14 @@ namespace BirthdayApp.Tests.Services
             BookedByUser = bookedByUser
         };
 
-        private static UpdateWishListDTO CreateUpdateDto() => new() { Title = "New title" };
+        private static UpdateWishItemDTO CreateUpdateDto() => new() { Title = "New title" };
 
         #region Update
 
         [Fact]
         public async Task UpdateAsync_throws_when_wish_not_found()
         {
-            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+            _wishRepository.GetByIdAsync(WishId).Returns((WishItem?)null);
 
             var act = () => _service.UpdateAsync(WishId, OwnerId, CreateUpdateDto());
 
@@ -58,7 +58,7 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.UpdateAsync(WishId, StrangerId, CreateUpdateDto());
 
             await act.Should().ThrowExactlyAsync<ForbiddenException>();
-            await _wishRepository.DidNotReceive().Update(Arg.Any<WishList>());
+            await _wishRepository.DidNotReceive().Update(Arg.Any<WishItem>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -69,12 +69,12 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task DeleteAsync_throws_when_wish_not_found()
         {
-            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+            _wishRepository.GetByIdAsync(WishId).Returns((WishItem?)null);
 
             var act = () => _service.DeleteAsync(WishId, OwnerId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
-            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
+            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishItem>());
         }
 
         [Fact]
@@ -85,7 +85,7 @@ namespace BirthdayApp.Tests.Services
             var act = () => _service.DeleteAsync(WishId, StrangerId);
 
             await act.Should().ThrowExactlyAsync<NotFoundException>();
-            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishList>());
+            await _wishRepository.DidNotReceive().Remove(Arg.Any<WishItem>());
             await _wishRepository.DidNotReceive().SaveChangesAsync();
         }
 
@@ -108,7 +108,7 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task GetByIdAsync_throws_when_wish_not_found()
         {
-            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+            _wishRepository.GetByIdAsync(WishId).Returns((WishItem?)null);
 
             var act = () => _service.GetByIdAsync(WishId, OwnerId);
 
@@ -143,11 +143,11 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task ViewFriendsWishList_returns_wishes_when_users_are_friends()
         {
-            var wishes = new List<WishList> { CreateWish() };
-            var dtos = new List<WishListDTO> { new() { Id = WishId, Title = "Book", OwnerId = OwnerId } };
+            var wishes = new List<WishItem> { CreateWish() };
+            var dtos = new List<WishItemDTO> { new() { Id = WishId, Title = "Book", OwnerId = OwnerId } };
             _friendshipRepository.IsFriend(OwnerId, FriendId).Returns(true);
             _wishRepository.ViewFriendsWishList(OwnerId).Returns(wishes);
-            _mapper.Map<IEnumerable<WishListDTO>>(wishes).Returns(dtos);
+            _mapper.Map<IEnumerable<WishItemDTO>>(wishes).Returns(dtos);
 
             var result = await _service.ViewFriendsWishList(OwnerId, FriendId);
 
@@ -161,7 +161,7 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task BookWishAsync_throws_when_wish_not_found()
         {
-            _wishRepository.GetByIdAsync(WishId).Returns((WishList?)null);
+            _wishRepository.GetByIdAsync(WishId).Returns((WishItem?)null);
 
             var act = () => _service.BookWishAsync(WishId, FriendId);
 

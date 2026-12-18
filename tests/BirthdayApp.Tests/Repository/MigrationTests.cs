@@ -1,0 +1,115 @@
+using AwesomeAssertions;
+using BirthdayApp.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
+
+namespace BirthdayApp.Tests.Repository
+{
+    /// <summary>
+    /// Runs migrations step by step on a separate, throwaway database inside the test container
+    /// to prove that upgrading an existing database keeps its data.
+    /// </summary>
+    [Collection(DatabaseCollection.Name)]
+    public class MigrationTests : IAsyncLifetime
+    {
+        private const string InitialCreate = "20261217020938_InitialCreate";
+
+        private readonly PostgresFixture _database;
+        private readonly string _databaseName = $"migration_{Guid.NewGuid():N}";
+        private string _connectionString = null!;
+
+        public MigrationTests(PostgresFixture database)
+        {
+            _database = database;
+        }
+
+        public async Task InitializeAsync()
+        {
+            await ExecuteOnServerAsync($"CREATE DATABASE \"{_databaseName}\"");
+            _connectionString = new NpgsqlConnectionStringBuilder(_database.ConnectionString)
+            {
+                Database = _databaseName
+            }.ConnectionString;
+        }
+
+        public async Task DisposeAsync()
+        {
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteOnServerAsync($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)");
+        }
+
+        private async Task ExecuteOnServerAsync(string sql)
+        {
+            await using var connection = new NpgsqlConnection(_database.ConnectionString);
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(sql, connection);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        private ApplicationDbContext CreateDbContext() => new(
+            new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(_connectionString).Options);
+
+        private async Task<long> CountAsync(string sql)
+        {
+            await using var connection = new NpgsqlConnection(_connectionString);
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(sql, connection);
+            return (long)(await command.ExecuteScalarAsync())!;
+        }
+
+        [Fact]
+        public async Task Upgrading_from_InitialCreate_keeps_existing_wishes()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.GetService<IMigrator>().MigrateAsync(InitialCreate);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('owner', 'Owner', DATE '1990-01-01', false, false, false, false, 0);
+
+                    INSERT INTO "Wishlists" ("Title", "IsBooked", "OwnerId")
+                    VALUES ('Book', false, 'owner');
+                    """);
+            }
+
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "WishItems" WHERE "Title" = 'Book' AND "OwnerId" = 'owner'"""))
+                .Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Rolling_back_to_InitialCreate_keeps_existing_wishes()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('owner', 'Owner', DATE '1990-01-01', false, false, false, false, 0);
+
+                    INSERT INTO "WishItems" ("Title", "IsBooked", "OwnerId")
+                    VALUES ('Book', false, 'owner');
+                    """);
+
+                await db.GetService<IMigrator>().MigrateAsync(InitialCreate);
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "Wishlists" WHERE "Title" = 'Book' AND "OwnerId" = 'owner'"""))
+                .Should().Be(1);
+        }
+    }
+}
