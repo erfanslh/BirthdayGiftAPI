@@ -19,7 +19,9 @@ namespace BirthdayApp.Services
             _friendshipRepository = friendshipRepository;
         }
 
-        public async Task<WishItemDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO)
+        private const string WishNotFound = "The wish could not be found.";
+
+        public async Task<MyWishDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO)
         {
             var addWish = _mapper.Map<WishItem>(addWishItemDTO);
             addWish.OwnerId = userid;
@@ -28,7 +30,7 @@ namespace BirthdayApp.Services
             await _wishRepository.AddAsync(addWish);
             await _wishRepository.SaveChangesAsync();
 
-            return _mapper.Map<WishItemDTO>(addWish);
+            return _mapper.Map<MyWishDTO>(addWish);
         }
 
         #region Book_Unbook
@@ -84,51 +86,47 @@ namespace BirthdayApp.Services
         }
         #endregion
 
-        public async Task<WishItemDTO> DeleteAsync(int id, string userid)
+        public async Task<MyWishDTO> DeleteAsync(int id, string userid)
         {
-            var findWish = await _wishRepository.GetByIdAsync(id);
-            if (findWish == null || findWish.OwnerId != userid)
-            {
-                throw new NotFoundException($"There is no WishItem with ID: {id} for User: {userid}.");
-            }
-            await _wishRepository.Remove(findWish);
+            var wish = await GetOwnWishAsync(id, userid);
+            await _wishRepository.Remove(wish);
             await _wishRepository.SaveChangesAsync();
-
-            return _mapper.Map<WishItemDTO>(findWish);
+            return _mapper.Map<MyWishDTO>(wish);
         }
 
-        public async Task<WishItemDTO> GetByIdAsync(int id, string userid)
+        public async Task<MyWishDTO> GetByIdAsync(int id, string userid)
         {
-            var findId = await _wishRepository.GetByIdAsync(id);
-            if (findId == null || findId.OwnerId != userid)
-            {
-                throw new NotFoundException($"A wishlist with id: {id} could not be found");
-            }
-            return _mapper.Map<WishItemDTO>(findId);
+            var wish = await GetOwnWishAsync(id, userid);
+            return _mapper.Map<MyWishDTO>(wish);
         }
 
-        public async Task<IEnumerable<WishItemDTO>> GetMyWishListAsync(string userid)
+        public async Task<IEnumerable<MyWishDTO>> GetMyWishListAsync(string userid)
         {
             var getUserList = await _wishRepository.GetUserWishListAsync(userid);
-            return _mapper.Map<IEnumerable<WishItemDTO>>(getUserList);
+            return _mapper.Map<IEnumerable<MyWishDTO>>(getUserList);
         }
 
-        public async Task<WishItemDTO> UpdateAsync(int id, string userid, UpdateWishItemDTO updateDto)
+        public async Task<MyWishDTO> UpdateAsync(int id, string userid, UpdateWishItemDTO updateDto)
         {
-            var wishList = await _wishRepository.GetByIdAsync(id);
-            if (wishList == null)
-            {
-                throw new NotFoundException($"The item with id: {id} could not be found");
-            }
-            if (wishList.OwnerId != userid)
-            {
-                throw new ForbiddenException("You can't update this item.");
-            }
-
-            _mapper.Map(updateDto, wishList);
-            await _wishRepository.Update(wishList);
+            var wish = await GetOwnWishAsync(id, userid);
+            _mapper.Map(updateDto, wish);
+            await _wishRepository.Update(wish);
             await _wishRepository.SaveChangesAsync();
-            return _mapper.Map<WishItemDTO>(wishList);
+            return _mapper.Map<MyWishDTO>(wish);
+        }
+
+        /// <summary>
+        /// Loads a wish that belongs to <paramref name="userid"/>. Someone else's wish gets the same 404
+        /// as a missing id, so other users cannot learn which ids exist.
+        /// </summary>
+        private async Task<WishItem> GetOwnWishAsync(int id, string userid)
+        {
+            var wish = await _wishRepository.GetByIdAsync(id);
+            if (wish is null || wish.OwnerId != userid)
+            {
+                throw new NotFoundException(WishNotFound);
+            }
+            return wish;
         }
 
         public async Task<IEnumerable<WishItemDTO>> ViewFriendsWishList(string friendId, string userid)

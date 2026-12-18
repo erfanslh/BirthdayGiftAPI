@@ -24,6 +24,7 @@ namespace BirthdayApp.AutoMapper
 
             // Entity -> response DTO maps are validated against the response (every field filled).
             CreateMap<WishItem, WishItemDTO>();
+            CreateMap<WishItem, MyWishDTO>();
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
                 .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));
