@@ -12,7 +12,7 @@ namespace BirthdayApp.Tests.FluentValidation
         {
             Name = "Alice",
             Email = "alice@example.com",
-            Password = "password1",
+            Password = "Password1!",
             BirthDate = new DateOnly(1990, 5, 17)
         };
 
@@ -54,11 +54,59 @@ namespace BirthdayApp.Tests.FluentValidation
         public void Password_with_exactly_8_characters_is_valid()
         {
             var dto = ValidDto();
-            dto.Password = "12345678";
+            dto.Password = "Abcdef1!";
 
             var result = _validator.TestValidate(dto);
 
             result.ShouldNotHaveValidationErrorFor(x => x.Password);
+        }
+
+        [Theory]
+        [InlineData("password1!")]   // no uppercase
+        [InlineData("PASSWORD1!")]   // no lowercase
+        [InlineData("Password!!")]   // no digit
+        [InlineData("Password12")]   // no symbol
+        public void Password_not_matching_identity_policy_has_error(string password)
+        {
+            var dto = ValidDto();
+            dto.Password = password;
+
+            var result = _validator.TestValidate(dto);
+
+            result.ShouldHaveValidationErrorFor(x => x.Password);
+        }
+
+        [Fact]
+        public void Birth_date_in_the_future_has_error()
+        {
+            var dto = ValidDto();
+            dto.BirthDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+
+            var result = _validator.TestValidate(dto);
+
+            result.ShouldHaveValidationErrorFor(x => x.BirthDate);
+        }
+
+        [Fact]
+        public void Birth_date_before_1900_has_error()
+        {
+            var dto = ValidDto();
+            dto.BirthDate = new DateOnly(1899, 12, 31);
+
+            var result = _validator.TestValidate(dto);
+
+            result.ShouldHaveValidationErrorFor(x => x.BirthDate);
+        }
+
+        [Fact]
+        public void Birth_date_today_is_valid()
+        {
+            var dto = ValidDto();
+            dto.BirthDate = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            var result = _validator.TestValidate(dto);
+
+            result.ShouldNotHaveValidationErrorFor(x => x.BirthDate);
         }
 
         [Fact]
