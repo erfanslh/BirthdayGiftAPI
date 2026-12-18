@@ -41,7 +41,7 @@ namespace BirthdayApp.Controller
             {
                 BadRequest(result.Errors);
             }
-            return Ok("user has been registered");
+            return NoContent();
         }
 
         [HttpPost("login")]
@@ -50,12 +50,12 @@ namespace BirthdayApp.Controller
             var user = await _userManager.FindByEmailAsync(loginDTO.Email);
             if (user == null)
             {
-                return Unauthorized("Invalid Email/Password or User does not exist");
+                return Problem(detail: "Invalid Email/Password or User does not exist", statusCode: StatusCodes.Status401Unauthorized);
             }
             var result =await _signInManager.CheckPasswordSignInAsync(user, loginDTO.Password, false);
             if (!result.Succeeded)
             {
-                return Unauthorized("Invalid Email/Password");
+                return Problem(detail: "Invalid Email/Password", statusCode: StatusCodes.Status401Unauthorized);
             }
 
             var token = GenerateJwtToken(user);

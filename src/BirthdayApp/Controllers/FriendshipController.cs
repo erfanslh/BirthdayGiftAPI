@@ -43,16 +43,16 @@ namespace BirthdayApp.Controller
             var getFriendshipID = await _service.GetFriendshipByIdAsync(id);
             if (getFriendshipID.RequesterId == findUser)
             {
-                return BadRequest("Request has to be answered by the receiver");
+                return Problem(detail: "Request has to be answered by the receiver", statusCode: StatusCodes.Status400BadRequest);
             }
 
             var success = await _service.AcceptAsync(id);
             
             if (!success)
             {
-                return BadRequest("The request cannot be accepted");
+                return Problem(detail: "The request cannot be accepted", statusCode: StatusCodes.Status400BadRequest);
             }
-            return Ok("Friend request has been accepted");
+            return NoContent();
         }
 
         [HttpPost("requests/{id}/reject")]
@@ -66,14 +66,14 @@ namespace BirthdayApp.Controller
             var friendshipIp = await _service.GetFriendshipByIdAsync(id);
             if (user == friendshipIp.RequesterId )
             {
-                return BadRequest("Request has to be answered by the receiver");
+                return Problem(detail: "Request has to be answered by the receiver", statusCode: StatusCodes.Status400BadRequest);
             }
             var reject = await _service.DeclineAsync(id);
             if (!reject)
             {
-                return BadRequest("The request cannot be declined");
+                return Problem(detail: "The request cannot be declined", statusCode: StatusCodes.Status400BadRequest);
             }
-            return Ok("The request has been rejected");
+            return NoContent();
         }
 
         [HttpDelete("{friendId}")]

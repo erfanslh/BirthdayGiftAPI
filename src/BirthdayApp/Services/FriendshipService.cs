@@ -29,7 +29,7 @@ namespace BirthdayApp.Services
             var checkFriendship = await _repository.GetByIdAsync(friendshipId);
             if (checkFriendship is null)
             {
-                throw new NotFoundException("The friendship that u have requested is not found");
+                throw new NotFoundException("The requested friendship was not found.");
             }
             if (checkFriendship.Status != FriendshipStatus.Pending)
             {
@@ -67,7 +67,7 @@ namespace BirthdayApp.Services
             var checkFriendship = await _repository.GetByIdAsync(friendshipId);
             if (checkFriendship is null)
             {
-                throw new NotFoundException("The friendship that u have requested is not found");
+                throw new NotFoundException("The requested friendship was not found.");
             }
             if (checkFriendship.Status != FriendshipStatus.Pending)
             {
@@ -94,7 +94,7 @@ namespace BirthdayApp.Services
             var friendship = await _repository.GetByIdAsync(friendshipId);
             if (friendship is null)
             {
-                throw new NotFoundException("The friendship that u have requested is not found");
+                throw new NotFoundException("The requested friendship was not found.");
             }
             return _mapper.Map<FriendshipDTO>(friendship);
         }
@@ -135,7 +135,7 @@ namespace BirthdayApp.Services
             }
             if (checkFriendship.Status != FriendshipStatus.Pending)
             {
-                throw new ConflictException("Only pending Requests can be undone...");
+                throw new ConflictException("Only pending requests can be undone.");
             }
 
             await _repository.Remove(checkFriendship.Id);
