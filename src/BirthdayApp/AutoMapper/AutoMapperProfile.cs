@@ -6,6 +6,12 @@ namespace BirthdayApp.AutoMapper
 {
     public class AutoMapperProfile : Profile
     {
+        /// <summary>
+        /// Key for the id of the user who is looking at a wish. Pass it when mapping to FriendWishDTO:
+        /// <c>_mapper.Map&lt;FriendWishDTO&gt;(wish, opt =&gt; opt.Items[ViewerId] = userId)</c>.
+        /// </summary>
+        public const string ViewerId = nameof(ViewerId);
+
         public AutoMapperProfile()
         {
             // Request DTO -> entity maps are validated against the request (MemberList.Source),
@@ -23,7 +29,9 @@ namespace BirthdayApp.AutoMapper
                 .ForSourceMember(src => src.Link, opt => opt.DoNotValidate()); // mapped by the MapFrom above
 
             // Entity -> response DTO maps are validated against the response (every field filled).
-            CreateMap<WishItem, WishItemDTO>();
+            CreateMap<WishItem, FriendWishDTO>()
+                .ForMember(dest => dest.BookedByMe, opt => opt.MapFrom((src, _, _, context) =>
+                    src.BookedByUser != null && src.BookedByUser == (string)context.Items[ViewerId]));
             CreateMap<WishItem, MyWishDTO>();
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))

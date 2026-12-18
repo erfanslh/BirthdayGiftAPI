@@ -30,10 +30,34 @@ namespace BirthdayApp.Tests.AutoMapper
                 (typeof(RegisterDTO), typeof(ApplicationUser)),
                 (typeof(AddWishItemDTO), typeof(WishItem)),
                 (typeof(UpdateWishItemDTO), typeof(WishItem)),
-                (typeof(WishItem), typeof(WishItemDTO)),
+                (typeof(WishItem), typeof(FriendWishDTO)),
                 (typeof(WishItem), typeof(MyWishDTO)),
                 (typeof(Friendship), typeof(FriendshipDTO)),
             });
+        }
+
+        [Theory]
+        [InlineData("viewer", true)]
+        [InlineData("someone-else", false)]
+        public void Friend_dto_says_whether_the_viewer_booked_the_wish(string viewer, bool expected)
+        {
+            var wish = new WishItem { Id = 1, Title = "Book", OwnerId = "owner", IsBooked = true, BookedByUser = "viewer" };
+
+            var dto = _configuration.CreateMapper().Map<FriendWishDTO>(wish, opt => opt.Items[AutoMapperProfile.ViewerId] = viewer);
+
+            dto.IsBooked.Should().BeTrue();
+            dto.BookedByMe.Should().Be(expected);
+        }
+
+        [Fact]
+        public void Free_wish_is_not_booked_by_the_viewer()
+        {
+            var wish = new WishItem { Id = 1, Title = "Book", OwnerId = "owner" };
+
+            var dto = _configuration.CreateMapper().Map<FriendWishDTO>(wish, opt => opt.Items[AutoMapperProfile.ViewerId] = "viewer");
+
+            dto.IsBooked.Should().BeFalse();
+            dto.BookedByMe.Should().BeFalse();
         }
 
         [Fact]

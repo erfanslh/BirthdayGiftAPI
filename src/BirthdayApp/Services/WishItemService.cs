@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using BirthdayApp.AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
@@ -22,6 +23,7 @@ namespace BirthdayApp.Services
         private const string WishNotFound = "The wish could not be found.";
         private const string AlreadyBooked = "This wish is already booked.";
         private const string NotBookedByYou = "You have not booked this item.";
+        private const string NotFriends = "You are not friends with this user.";
 
         public async Task<MyWishDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO)
         {
@@ -36,7 +38,7 @@ namespace BirthdayApp.Services
         }
 
         #region Book_Unbook
-        public async Task<WishItemDTO> BookWishAsync(int id, string bookedByUser)
+        public async Task<FriendWishDTO> BookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
             if (bookWish == null)
@@ -50,10 +52,9 @@ namespace BirthdayApp.Services
                 throw new ForbiddenException("You can not book your wish Item.");
             }
 
-            var checkFriend = await _friendshipRepository.IsFriendAsync(bookWish.OwnerId, bookedByUser);
-            if (checkFriend != true)
+            if (!await _friendshipRepository.IsFriendAsync(bookWish.OwnerId, bookedByUser))
             {
-                throw new ForbiddenException($"You have no friendship with user {bookWish.OwnerId} please send a friend request to view his/her wishlist");
+                throw new ForbiddenException(NotFriends);
             }
             // The first check gives a quick answer; TryBookAsync is the one that counts, because another
             // request may have booked the wish after we read it.
@@ -65,9 +66,9 @@ namespace BirthdayApp.Services
             // Mirror what the database now holds, for the response.
             bookWish.IsBooked = true;
             bookWish.BookedByUser = bookedByUser;
-            return _mapper.Map<WishItemDTO>(bookWish);
+            return ToFriendWish(bookWish, bookedByUser);
         }
-        public async Task<WishItemDTO> UnBookWishAsync(int id, string bookedByUser)
+        public async Task<FriendWishDTO> UnBookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
             if (bookWish == null)
@@ -88,7 +89,7 @@ namespace BirthdayApp.Services
 
             bookWish.IsBooked = false;
             bookWish.BookedByUser = null;
-            return _mapper.Map<WishItemDTO>(bookWish);
+            return ToFriendWish(bookWish, bookedByUser);
         }
         #endregion
 
@@ -136,19 +137,17 @@ namespace BirthdayApp.Services
             return wish;
         }
 
-        public async Task<IEnumerable<WishItemDTO>> ViewFriendsWishList(string friendId, string userid)
+        public async Task<IEnumerable<FriendWishDTO>> GetFriendWishesAsync(string friendId, string userid)
         {
-            var checkFriendship = await _friendshipRepository.IsFriendAsync(friendId, userid);
-            if (checkFriendship != true)
+            if (!await _friendshipRepository.IsFriendAsync(friendId, userid))
             {
-                throw new ForbiddenException($"You have no friendship with user {friendId} please send a friend request to view his/her wishlist");
+                throw new ForbiddenException(NotFriends);
             }
-            var getFriendList = await _wishRepository.ViewFriendsWishList(friendId);
-            if (getFriendList == null)
-            {
-                throw new NotFoundException($"There is no wishlist for user {friendId}");
-            }
-            return _mapper.Map<IEnumerable<WishItemDTO>>(getFriendList);
+            var wishes = await _wishRepository.GetUserWishListAsync(friendId);
+            return _mapper.Map<IEnumerable<FriendWishDTO>>(wishes, opt => opt.Items[AutoMapperProfile.ViewerId] = userid);
         }
+
+        private FriendWishDTO ToFriendWish(WishItem wish, string viewerId) =>
+            _mapper.Map<FriendWishDTO>(wish, opt => opt.Items[AutoMapperProfile.ViewerId] = viewerId);
     }
 }
