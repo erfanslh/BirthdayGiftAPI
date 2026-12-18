@@ -31,6 +31,7 @@ namespace BirthdayApp.Tests.AutoMapper
                 (typeof(AddWishItemDTO), typeof(WishItem)),
                 (typeof(UpdateWishItemDTO), typeof(WishItem)),
                 (typeof(WishItem), typeof(FriendWishDTO)),
+                (typeof(WishItem), typeof(MyBookingDTO)),
                 (typeof(WishItem), typeof(MyWishDTO)),
                 (typeof(Friendship), typeof(FriendshipDTO)),
             });

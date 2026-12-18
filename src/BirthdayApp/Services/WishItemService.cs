@@ -137,6 +137,12 @@ namespace BirthdayApp.Services
             return wish;
         }
 
+        public async Task<IEnumerable<MyBookingDTO>> GetMyBookingsAsync(string userId)
+        {
+            var bookings = await _wishRepository.GetBookedByUserAsync(userId);
+            return _mapper.Map<IEnumerable<MyBookingDTO>>(bookings);
+        }
+
         public async Task<IEnumerable<FriendWishDTO>> GetFriendWishesAsync(string friendId, string userid)
         {
             if (!await _friendshipRepository.IsFriendAsync(friendId, userid))

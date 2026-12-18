@@ -14,6 +14,8 @@ namespace BirthdayApp.Services
         Task<MyWishDTO> AddAsync(string userid, AddWishItemDTO addWishItemDTO);
         Task<FriendWishDTO> BookWishAsync(int id, string bookedByUser);
         Task<FriendWishDTO> UnBookWishAsync(int id, string bookedByUser);
+        // Only the caller's own bookings, so an owner never sees bookings on their wishes.
+        Task<IEnumerable<MyBookingDTO>> GetMyBookingsAsync(string userId);
         
 
     }

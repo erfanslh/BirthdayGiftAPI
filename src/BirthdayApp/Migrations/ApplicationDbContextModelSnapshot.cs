@@ -168,6 +168,8 @@ namespace BirthdayApp.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BookedByUser");
+
                     b.HasIndex("OwnerId");
 
                     b.ToTable("WishItems");
