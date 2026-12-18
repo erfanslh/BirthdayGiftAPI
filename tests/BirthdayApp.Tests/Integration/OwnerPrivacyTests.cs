@@ -112,6 +112,34 @@ namespace BirthdayApp.Tests.Integration
         }
 
         [Fact]
+        public async Task Owner_unbooking_own_wish_gets_the_same_response_whether_or_not_it_is_booked()
+        {
+            var id = await CreateWishAsync();
+            var unbooked = await _owner.DeleteAsync($"/api/wishes/{id}/booking");
+            await FriendBooksAsync(id);
+
+            var booked = await _owner.DeleteAsync($"/api/wishes/{id}/booking");
+
+            booked.StatusCode.Should().Be(unbooked.StatusCode);
+            (await BodyWithoutTraceIdAsync(booked)).Should().Be(await BodyWithoutTraceIdAsync(unbooked));
+        }
+
+        [Fact]
+        public async Task Booker_can_unbook_and_the_owner_cannot()
+        {
+            var id = await CreateWishAsync();
+            await FriendBooksAsync(id);
+
+            (await _owner.DeleteAsync($"/api/wishes/{id}/booking")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await _friend.DeleteAsync($"/api/wishes/{id}/booking")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+            await using var db = _database.CreateDbContext();
+            var wish = await db.WishItems.FindAsync(id);
+            wish!.IsBooked.Should().BeFalse();
+            wish.BookedByUser.Should().BeNull();
+        }
+
+        [Fact]
         public async Task Updating_someone_elses_wish_returns_404()
         {
             var id = await CreateWishAsync();

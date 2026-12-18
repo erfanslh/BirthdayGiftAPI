@@ -303,5 +303,80 @@ namespace BirthdayApp.Tests.Services
         }
 
         #endregion
+
+        #region Unbook
+
+        private const string OtherFriendId = "other-friend";
+
+        [Fact]
+        public async Task UnBookWishAsync_booker_releases_the_wish_and_saves_once()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await _service.UnBookWishAsync(WishId, FriendId);
+
+            wish.IsBooked.Should().BeFalse();
+            wish.BookedByUser.Should().BeNull();
+            await _wishRepository.Received(1).SaveChangesAsync();
+        }
+
+        [Theory]
+        [InlineData(OwnerId)]
+        [InlineData(OtherFriendId)]
+        [InlineData(StrangerId)]
+        public async Task UnBookWishAsync_refuses_everyone_but_the_booker(string caller)
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            var act = () => _service.UnBookWishAsync(WishId, caller);
+
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
+            wish.IsBooked.Should().BeTrue();
+            wish.BookedByUser.Should().Be(FriendId);
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnBookWishAsync_refuses_a_wish_that_is_not_booked()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish());
+
+            var act = () => _service.UnBookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowExactlyAsync<ForbiddenException>();
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnBookWishAsync_throws_when_wish_not_found()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns((WishItem?)null);
+
+            var act = () => _service.UnBookWishAsync(WishId, FriendId);
+
+            await act.Should().ThrowExactlyAsync<NotFoundException>();
+            await _wishRepository.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UnBookWishAsync_owner_gets_the_same_error_whether_or_not_the_wish_is_booked()
+        {
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish(isBooked: false));
+            var unbooked = await FluentActions
+                .Awaiting(() => _service.UnBookWishAsync(WishId, OwnerId))
+                .Should().ThrowAsync<Exception>();
+
+            _wishRepository.GetByIdAsync(WishId).Returns(CreateWish(isBooked: true, bookedByUser: FriendId));
+            var booked = await FluentActions
+                .Awaiting(() => _service.UnBookWishAsync(WishId, OwnerId))
+                .Should().ThrowAsync<Exception>();
+
+            booked.Which.GetType().Should().Be(unbooked.Which.GetType());
+            booked.Which.Message.Should().Be(unbooked.Which.Message);
+        }
+
+        #endregion
     }
 }

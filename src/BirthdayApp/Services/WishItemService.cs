@@ -68,13 +68,19 @@ namespace BirthdayApp.Services
         public async Task<WishItemDTO> UnBookWishAsync(int id, string bookedByUser)
         {
             var bookWish = await _wishRepository.GetByIdAsync(id);
-            if (bookWish == null || bookWish.IsBooked == false)
+            if (bookWish == null)
             {
-                throw new NotFoundException($"The item with id: {id} is not booked or could not be found");
+                throw new NotFoundException(WishNotFound);
             }
-            if (bookedByUser != bookWish.OwnerId)
+            // Surprise rule: the owner check comes before any booking check, so the owner always
+            // gets the same answer and never learns whether a friend booked the wish.
+            if (bookedByUser == bookWish.OwnerId)
             {
-                throw new ForbiddenException("You have not booked this item");
+                throw new ForbiddenException("You can not unbook your own wish.");
+            }
+            if (!bookWish.IsBooked || bookWish.BookedByUser != bookedByUser)
+            {
+                throw new ForbiddenException("You have not booked this wish.");
             }
 
             bookWish.IsBooked = false;
