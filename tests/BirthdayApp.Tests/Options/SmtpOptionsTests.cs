@@ -1,4 +1,4 @@
-using AwesomeAssertions;
+﻿using AwesomeAssertions;
 using BirthdayApp.Options;
 using Microsoft.Extensions.Options;
 
@@ -60,6 +60,38 @@ namespace BirthdayApp.Tests.Options
         {
             var options = ValidOptions();
             options.FromName = "";
+
+            Validate(options).Failed.Should().BeTrue();
+        }
+
+        [Fact]
+        public void Credentials_are_optional_and_security_defaults_to_auto()
+        {
+            var options = ValidOptions();
+
+            options.Username.Should().BeNull();
+            options.Password.Should().BeNull();
+            options.Security.Should().Be(MailKit.Security.SecureSocketOptions.Auto);
+        }
+
+        [Fact]
+        public void Username_with_password_passes()
+        {
+            var options = ValidOptions();
+            options.Username = "user";
+            options.Password = "pass";
+
+            Validate(options).Succeeded.Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData("user", null)]
+        [InlineData(null, "pass")]
+        public void Username_without_password_or_the_reverse_fails(string? username, string? password)
+        {
+            var options = ValidOptions();
+            options.Username = username;
+            options.Password = password;
 
             Validate(options).Failed.Should().BeTrue();
         }
