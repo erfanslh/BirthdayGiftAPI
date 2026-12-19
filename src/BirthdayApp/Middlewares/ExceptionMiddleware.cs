@@ -73,13 +73,31 @@ namespace BirthdayApp.Middlewares
             {
                 HttpContext = httpContext,
                 Exception = exception,
-                ProblemDetails = new ProblemDetails
+                ProblemDetails = CreateProblemDetails(exception, statusCode, isKnown, httpContext.Request.Path)
+            });
+        }
+
+        private static ProblemDetails CreateProblemDetails(Exception exception, int statusCode, bool isKnown, string path)
+        {
+            if (exception is ValidationFailedException validation)
+            {
+                // Same shape as MVC's ValidationProblem. The errors go into Extensions because the MVC
+                // writer rebuilds a plain ProblemDetails and drops subclass fields such as Errors.
+                return new ProblemDetails
                 {
                     Status = statusCode,
-                    Detail = isKnown ? exception.Message : GenericErrorMessage,
-                    Instance = httpContext.Request.Path
-                }
-            });
+                    Title = validation.Message,
+                    Instance = path,
+                    Extensions = { ["errors"] = validation.Errors }
+                };
+            }
+
+            return new ProblemDetails
+            {
+                Status = statusCode,
+                Detail = isKnown ? exception.Message : GenericErrorMessage,
+                Instance = path
+            };
         }
 
         // A unique constraint can still be hit when two requests race past the service checks;
@@ -95,6 +113,8 @@ namespace BirthdayApp.Middlewares
             ForbiddenException => StatusCodes.Status403Forbidden,
             ConflictException => StatusCodes.Status409Conflict,
             BadRequestException => StatusCodes.Status400BadRequest,
+            ValidationFailedException => StatusCodes.Status400BadRequest,
+            UnauthorizedException => StatusCodes.Status401Unauthorized,
             _ => StatusCodes.Status500InternalServerError
         };
     }

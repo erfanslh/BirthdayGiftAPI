@@ -1,16 +1,11 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
-using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using BirthdayApp.Model;
-using BirthdayApp.Options;
+using BirthdayApp.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace BirthdayApp.Tests.Integration
 {
@@ -68,28 +63,8 @@ namespace BirthdayApp.Tests.Integration
             return client;
         }
 
-        public string CreateToken(ApplicationUser user)
-        {
-            var jwt = Services.GetRequiredService<IOptions<JwtOptions>>().Value;
-
-            var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
-
-            var credentials = new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)), SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                issuer: jwt.Issuer,
-                audience: jwt.Audience,
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(jwt.ExpiryMinutes),
-                signingCredentials: credentials);
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
+        // Uses the app's own TokenService, so test tokens are exactly what a real login returns.
+        public string CreateToken(ApplicationUser user) =>
+            Services.GetRequiredService<ITokenService>().CreateToken(user);
     }
 }
