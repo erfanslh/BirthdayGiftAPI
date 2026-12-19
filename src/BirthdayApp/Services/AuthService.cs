@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
@@ -28,12 +28,35 @@ namespace BirthdayApp.Services
             var result = await _userManager.CreateAsync(user, registerDTO.Password);
             if (!result.Succeeded)
             {
-                // Keyed by Identity's error code (e.g. "DuplicateUserName"), one entry per code.
-                throw new ValidationFailedException(result.Errors
-                    .GroupBy(e => e.Code)
-                    .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
+                throw new ValidationFailedException(ToFieldErrors(result.Errors));
             }
         }
+
+        /// <summary>
+        /// Keys Identity errors by the request field they belong to, so the client can show them next to it.
+        /// The user name is the email, so user name errors are email errors; a duplicate email is reported once.
+        /// </summary>
+        private static Dictionary<string, string[]> ToFieldErrors(IEnumerable<IdentityError> errors)
+        {
+            var list = errors.ToList();
+            if (list.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail)))
+            {
+                list.RemoveAll(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName));
+            }
+
+            return list
+                .GroupBy(e => FieldOf(e.Code))
+                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+        }
+
+        private static string FieldOf(string code) => code switch
+        {
+            nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.InvalidEmail)
+                or nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.InvalidUserName)
+                => nameof(RegisterDTO.Email),
+            _ when code.StartsWith("Password") => nameof(RegisterDTO.Password),
+            _ => code
+        };
 
         public async Task<string> LoginAsync(LoginDTO loginDTO)
         {

@@ -67,7 +67,8 @@ namespace BirthdayApp.Tests.Integration
             var response = await RegisterAsync("taken@example.test");
 
             var errors = await ShouldBeValidationProblemAsync(response);
-            errors.EnumerateObject().Should().NotBeEmpty();
+            errors.EnumerateObject().Select(e => e.Name).Should().Equal("Email");
+            errors.GetProperty("Email").GetArrayLength().Should().Be(1);
             (await CountUsersAsync("taken@example.test")).Should().Be(1);
         }
 
