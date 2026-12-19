@@ -1,4 +1,4 @@
-using BirthdayApp;
+﻿using BirthdayApp;
 using BirthdayApp.AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Middlewares;
@@ -86,6 +86,10 @@ builder.Services.AddScoped<IFriendshipService, FriendshipService>();
 //WishItem - Repository and Service
 builder.Services.AddScoped<IWishItemRepository, WishItemRepository>();
 builder.Services.AddScoped<IWishItemService, WishItemService>();
+
+//Auth - token creation has no per-request state; AuthService uses the scoped UserManager
+builder.Services.AddSingleton<ITokenService, TokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 
 
