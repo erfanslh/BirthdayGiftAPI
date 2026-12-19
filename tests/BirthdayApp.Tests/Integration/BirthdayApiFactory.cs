@@ -20,11 +20,17 @@ namespace BirthdayApp.Tests.Integration
         private readonly string _jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
 
         private readonly bool _fakeEmail;
+        private readonly int _authPermitLimit;
+        private readonly int _authWindowSeconds;
 
-        public BirthdayApiFactory(PostgresFixture database, bool fakeEmail = true)
+        // The auth rate limit is huge by default, so tests that call auth routes many times never hit it.
+        public BirthdayApiFactory(PostgresFixture database, bool fakeEmail = true,
+            int authPermitLimit = 1_000_000, int authWindowSeconds = 60)
         {
             _connectionString = database.ConnectionString;
             _fakeEmail = fakeEmail;
+            _authPermitLimit = authPermitLimit;
+            _authWindowSeconds = authWindowSeconds;
         }
 
         public FakeEmailSender Emails { get; } = new();
@@ -36,6 +42,8 @@ namespace BirthdayApp.Tests.Integration
             builder.UseSetting("Jwt:Key", _jwtKey);
             builder.UseSetting("Jwt:Issuer", "BirthdayApp.Tests");
             builder.UseSetting("Jwt:Audience", "BirthdayApp.Tests");
+            builder.UseSetting("RateLimit:PermitLimit", _authPermitLimit.ToString());
+            builder.UseSetting("RateLimit:WindowSeconds", _authWindowSeconds.ToString());
             if (_fakeEmail)
             {
                 builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
