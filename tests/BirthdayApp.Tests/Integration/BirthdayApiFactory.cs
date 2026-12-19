@@ -1,27 +1,33 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using BirthdayApp.Model;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BirthdayApp.Tests.Integration
 {
     /// <summary>
     /// Runs the real API in memory against the test PostgreSQL container
-    /// and can issue JWTs for test users.
+    /// and can issue JWTs for test users. Emails go to <see cref="Emails"/> instead of an SMTP server.
     /// </summary>
     public sealed class BirthdayApiFactory : WebApplicationFactory<Program>
     {
         private readonly string _connectionString;
         private readonly string _jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
 
-        public BirthdayApiFactory(PostgresFixture database)
+        private readonly bool _fakeEmail;
+
+        public BirthdayApiFactory(PostgresFixture database, bool fakeEmail = true)
         {
             _connectionString = database.ConnectionString;
+            _fakeEmail = fakeEmail;
         }
+
+        public FakeEmailSender Emails { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -30,8 +36,13 @@ namespace BirthdayApp.Tests.Integration
             builder.UseSetting("Jwt:Key", _jwtKey);
             builder.UseSetting("Jwt:Issuer", "BirthdayApp.Tests");
             builder.UseSetting("Jwt:Audience", "BirthdayApp.Tests");
+            if (_fakeEmail)
+            {
+                builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
+            }
         }
 
+        // A ready-to-use user: the email is already confirmed, so it can log in.
         public async Task<ApplicationUser> CreateUserAsync(string email, string name = "Test User")
         {
             using var scope = Services.CreateScope();
@@ -42,7 +53,8 @@ namespace BirthdayApp.Tests.Integration
                 UserName = email,
                 Email = email,
                 Name = name,
-                BirthDate = new DateOnly(1990, 1, 1)
+                BirthDate = new DateOnly(1990, 1, 1),
+                EmailConfirmed = true
             };
 
             var result = await userManager.CreateAsync(user, "Test!Pass123");

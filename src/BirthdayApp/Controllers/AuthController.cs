@@ -1,4 +1,4 @@
-using BirthdayApp.DTO;
+﻿using BirthdayApp.DTO;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,6 +31,22 @@ namespace BirthdayApp.Controllers
         {
             var token = await _authService.LoginAsync(loginDTO);
             return Ok(new { token });
+        }
+
+        [AllowAnonymous]
+        [HttpPost("verify")]
+        public async Task<IActionResult> Verify(VerifyEmailDTO verifyDTO)
+        {
+            var token = await _authService.VerifyEmailAsync(verifyDTO);
+            return Ok(new { token });
+        }
+
+        [AllowAnonymous]
+        [HttpPost("resend")]
+        public async Task<IActionResult> Resend(ResendCodeDTO resendDTO)
+        {
+            await _authService.ResendCodeAsync(resendDTO);
+            return NoContent();
         }
 
         [HttpGet("me")]

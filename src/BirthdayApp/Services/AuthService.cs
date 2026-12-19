@@ -10,25 +10,24 @@ namespace BirthdayApp.Services
     {
         // One message for every failed login, so the response never tells whether the email exists.
         public const string InvalidCredentials = "Invalid email or password.";
-
-        private static readonly ApplicationUser DummyUser = new();
-        // A real hash of a random password, made once with Identity's default hasher (same cost as user hashes).
-        private static readonly string DummyHash =
-            new PasswordHasher<ApplicationUser>().HashPassword(DummyUser, Guid.NewGuid().ToString());
+        // One message for every refused code, so verify never tells whether the email exists or is confirmed.
+        public const string InvalidCode = "Invalid or expired code.";
 
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
         private readonly ITokenService _tokenService;
+        private readonly IVerificationCodeService _codes;
         private readonly IMapper _mapper;
 
         public AuthService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager,
-            IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IMapper mapper)
+            IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IVerificationCodeService codes, IMapper mapper)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
+            _codes = codes;
             _mapper = mapper;
         }
 
@@ -38,14 +37,100 @@ namespace BirthdayApp.Services
             var result = await _userManager.CreateAsync(user, registerDTO.Password);
             if (result.Succeeded)
             {
+                await _codes.SendCodeAsync(user);
                 return;
             }
 
-            // A taken email answers like a success, so register can't be used to find out who has an account.
+            // A taken email gets the same answer as a success, so the response can't be used to find out who has
+            // an account. (Response time can still differ, because emails are sent during the request.)
             var errors = result.Errors.Where(e => !IsTakenEmail(e.Code)).ToList();
             if (errors.Count > 0)
             {
                 throw new ValidationFailedException(ToFieldErrors(errors));
+            }
+
+            await HandleTakenAddressAsync(registerDTO);
+        }
+
+        /// <summary>
+        /// Confirmed owner → "you already have an account" email, nothing changes.
+        /// Unconfirmed → nobody has proven they own the address yet, so the newest registration's password
+        /// replaces the old one and a code is sent. Verify needs that password, so whoever registered first
+        /// can't end up with the account.
+        /// </summary>
+        private async Task HandleTakenAddressAsync(RegisterDTO registerDTO)
+        {
+            var owner = await _userManager.FindByEmailAsync(registerDTO.Email);
+            if (owner is null)
+            {
+                return;
+            }
+
+            if (owner.EmailConfirmed)
+            {
+                await _codes.SendAccountExistsAsync(owner);
+                return;
+            }
+
+            await ReplacePasswordAsync(owner, registerDTO.Password);
+            await _codes.SendCodeAsync(owner);
+        }
+
+        private async Task ReplacePasswordAsync(ApplicationUser user, string password)
+        {
+            var result = await _userManager.RemovePasswordAsync(user);
+            if (result.Succeeded)
+            {
+                result = await _userManager.AddPasswordAsync(user, password);
+            }
+            if (!result.Succeeded)
+            {
+                throw new ValidationFailedException(ToFieldErrors(result.Errors));
+            }
+        }
+
+        public async Task<string> VerifyEmailAsync(VerifyEmailDTO verifyDTO)
+        {
+            // Every path costs two hash checks (password + code), so response times look alike.
+            var user = await _userManager.FindByEmailAsync(verifyDTO.Email);
+            if (user is null || user.EmailConfirmed || await _userManager.IsLockedOutAsync(user))
+            {
+                DummyPasswordHash.Verify(_passwordHasher, verifyDTO.Password);
+                DummyPasswordHash.Verify(_passwordHasher, verifyDTO.Code);
+                throw new BadRequestException(InvalidCode);
+            }
+
+            // Only the person who knows the account's password AND has the emailed code can confirm it.
+            var passwordMatches = await _userManager.CheckPasswordAsync(user, verifyDTO.Password);
+            if (!passwordMatches)
+            {
+                DummyPasswordHash.Verify(_passwordHasher, verifyDTO.Code);
+            }
+            if (!passwordMatches || !await _codes.VerifyAsync(user, verifyDTO.Code))
+            {
+                // Identity's failure counter survives a resend: 5 failures lock the user (limits in Program.cs).
+                await _userManager.AccessFailedAsync(user);
+                throw new BadRequestException(InvalidCode);
+            }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
+            user.EmailConfirmed = true;
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                throw new ValidationFailedException(ToFieldErrors(result.Errors));
+            }
+
+            return _tokenService.CreateToken(user);
+        }
+
+        // Always "done" for the caller; only an existing, unconfirmed user gets an email.
+        public async Task ResendCodeAsync(ResendCodeDTO resendDTO)
+        {
+            var user = await _userManager.FindByEmailAsync(resendDTO.Email);
+            if (user is { EmailConfirmed: false })
+            {
+                await _codes.SendCodeAsync(user);
             }
         }
 
@@ -75,7 +160,7 @@ namespace BirthdayApp.Services
             var user = await _userManager.FindByEmailAsync(loginDTO.Email);
             if (user is null)
             {
-                SpendPasswordCheckTime(loginDTO.Password);
+                DummyPasswordHash.Verify(_passwordHasher, loginDTO.Password);
                 throw new UnauthorizedException(InvalidCredentials);
             }
 
@@ -83,24 +168,15 @@ namespace BirthdayApp.Services
             var result = await _signInManager.CheckPasswordSignInAsync(user, loginDTO.Password, lockoutOnFailure: true);
             if (!result.Succeeded)
             {
-                // A locked-out (or not-allowed) user is refused before the password is hashed.
+                // A locked-out or not-allowed (email not confirmed) user is refused before the password is hashed.
                 if (result.IsLockedOut || result.IsNotAllowed)
                 {
-                    SpendPasswordCheckTime(loginDTO.Password);
+                    DummyPasswordHash.Verify(_passwordHasher, loginDTO.Password);
                 }
                 throw new UnauthorizedException(InvalidCredentials);
             }
 
             return _tokenService.CreateToken(user);
-        }
-
-        /// <summary>
-        /// Checking a password is slow on purpose. When Identity skips that check (unknown email, locked out),
-        /// we verify against a dummy hash instead, so response times don't reveal which case it was.
-        /// </summary>
-        private void SpendPasswordCheckTime(string password)
-        {
-            _passwordHasher.VerifyHashedPassword(DummyUser, DummyHash, password);
         }
     }
 }

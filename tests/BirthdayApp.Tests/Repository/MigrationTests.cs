@@ -1,4 +1,4 @@
-using AwesomeAssertions;
+﻿using AwesomeAssertions;
 using BirthdayApp.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -15,6 +15,7 @@ namespace BirthdayApp.Tests.Repository
     public class MigrationTests : IAsyncLifetime
     {
         private const string InitialCreate = "20261217020938_InitialCreate";
+        private const string BeforeEmailCodes = "20261218234059_AddWishItemBookedAtUpdatedAt";
 
         private readonly PostgresFixture _database;
         private readonly string _databaseName = $"migration_{Guid.NewGuid():N}";
@@ -137,6 +138,31 @@ namespace BirthdayApp.Tests.Repository
             }
 
             (await CountAsync("""SELECT COUNT(*) FROM "Wishlists" WHERE "Title" = 'Book' AND "OwnerId" = 'owner'"""))
+                .Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Users_from_before_email_codes_are_marked_confirmed_so_they_can_still_log_in()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.GetService<IMigrator>().MigrateAsync(BeforeEmailCodes);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('old-user', 'Old', DATE '1990-01-01', false, false, false, false, 0);
+                    """);
+            }
+
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'old-user' AND "EmailConfirmed" """))
                 .Should().Be(1);
         }
     }

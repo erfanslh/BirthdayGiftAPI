@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -18,6 +18,8 @@ namespace BirthdayApp.Tests.Integration
         [
             "POST api/auth/register",
             "POST api/auth/login",
+            "POST api/auth/verify",
+            "POST api/auth/resend",
         ];
 
         private readonly PostgresFixture _database;

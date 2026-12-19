@@ -1,4 +1,4 @@
-using AwesomeAssertions;
+﻿using AwesomeAssertions;
 using BirthdayApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +11,7 @@ namespace BirthdayApp.Tests.Integration
 
         public EmailSenderRegistrationTests(PostgresFixture database)
         {
-            _factory = new BirthdayApiFactory(database);
+            _factory = new BirthdayApiFactory(database, fakeEmail: false);
         }
 
         public Task InitializeAsync() => Task.CompletedTask;

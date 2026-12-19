@@ -1,4 +1,4 @@
-using AwesomeAssertions;
+﻿using AwesomeAssertions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +15,8 @@ namespace BirthdayApp.Tests.Integration
         [
             "POST api/auth/register",
             "POST api/auth/login",
+            "POST api/auth/verify",
+            "POST api/auth/resend",
             "GET api/auth/me",
 
             "GET api/wishes",
