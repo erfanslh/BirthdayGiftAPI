@@ -13,6 +13,7 @@ namespace BirthdayApp
         }
         public DbSet<WishItem> WishItems { get; set; }
         public DbSet<Friendship> Friendships { get; set; }
+        public DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
         protected override void OnModelCreating(ModelBuilder model)
         {
             base.OnModelCreating(model);
@@ -60,6 +61,17 @@ namespace BirthdayApp
                 .HasIndex(FriendshipUserLowId, FriendshipUserHighId)
                 .IsUnique()
                 .HasFilter($"\"Status\" IN ({(int)FriendshipStatus.Pending}, {(int)FriendshipStatus.Accepted}, {(int)FriendshipStatus.Blocked})");
+
+
+            // EmailVerificationCode Table: codes are deleted with their user and looked up by user.
+            model.Entity<EmailVerificationCode>()
+                .HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            model.Entity<EmailVerificationCode>()
+                .HasIndex(x => x.UserId);
         }
 
         private const string FriendshipUserLowId = "UserLowId";
