@@ -46,6 +46,7 @@ namespace BirthdayApp.Tests.Integration
 
             var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
             body.GetProperty("status").GetInt32().Should().Be(400);
+            body.GetProperty("title").GetString().Should().Be("One or more validation errors occurred.");
             return body.GetProperty("errors");
         }
 
