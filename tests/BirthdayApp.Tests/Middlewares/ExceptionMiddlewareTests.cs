@@ -18,6 +18,7 @@ namespace BirthdayApp.Tests.Middlewares
             { new ForbiddenException("You can't do that."), StatusCodes.Status403Forbidden },
             { new ConflictException("Already done."), StatusCodes.Status409Conflict },
             { new BadRequestException("Bad input."), StatusCodes.Status400BadRequest },
+            { new UnauthorizedException("Invalid Email/Password"), StatusCodes.Status401Unauthorized },
         };
 
         private static async Task<(HttpContext Context, JsonElement Body)> InvokeWithAsync(Exception exception)
@@ -54,6 +55,19 @@ namespace BirthdayApp.Tests.Middlewares
             body.GetProperty("status").GetInt32().Should().Be(expectedStatus);
             body.GetProperty("detail").GetString().Should().Be(exception.Message);
             body.GetProperty("title").GetString().Should().NotBeNullOrWhiteSpace();
+        }
+
+        [Fact]
+        public async Task Validation_failure_returns_400_validation_problem_with_the_errors()
+        {
+            var errors = new Dictionary<string, string[]> { ["DuplicateUserName"] = ["Taken."] };
+
+            var (context, body) = await InvokeWithAsync(new ValidationFailedException(errors));
+
+            context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+            context.Response.ContentType.Should().StartWith("application/problem+json");
+            body.GetProperty("title").GetString().Should().Be("One or more validation errors occurred.");
+            body.GetProperty("errors").GetProperty("DuplicateUserName")[0].GetString().Should().Be("Taken.");
         }
 
         [Fact]
