@@ -36,33 +36,35 @@ namespace BirthdayApp.Services
         {
             var user = _mapper.Map<ApplicationUser>(registerDTO);
             var result = await _userManager.CreateAsync(user, registerDTO.Password);
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                throw new ValidationFailedException(ToFieldErrors(result.Errors));
+                return;
+            }
+
+            // A taken email answers like a success, so register can't be used to find out who has an account.
+            var errors = result.Errors.Where(e => !IsTakenEmail(e.Code)).ToList();
+            if (errors.Count > 0)
+            {
+                throw new ValidationFailedException(ToFieldErrors(errors));
             }
         }
+
+        // The user name is the email, so a taken user name is a taken email too.
+        private static bool IsTakenEmail(string code) =>
+            code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName);
 
         /// <summary>
         /// Keys Identity errors by the request field they belong to, so the client can show them next to it.
-        /// The user name is the email, so user name errors are email errors; a duplicate email is reported once.
         /// </summary>
-        private static Dictionary<string, string[]> ToFieldErrors(IEnumerable<IdentityError> errors)
-        {
-            var list = errors.ToList();
-            if (list.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail)))
-            {
-                list.RemoveAll(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName));
-            }
-
-            return list
+        private static Dictionary<string, string[]> ToFieldErrors(IEnumerable<IdentityError> errors) =>
+            errors
                 .GroupBy(e => FieldOf(e.Code))
                 .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
-        }
 
+        // The user name is the email, so user name errors are email errors.
         private static string FieldOf(string code) => code switch
         {
-            nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.InvalidEmail)
-                or nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.InvalidUserName)
+            nameof(IdentityErrorDescriber.InvalidEmail) or nameof(IdentityErrorDescriber.InvalidUserName)
                 => nameof(RegisterDTO.Email),
             _ when code.StartsWith("Password") => nameof(RegisterDTO.Password),
             _ => code

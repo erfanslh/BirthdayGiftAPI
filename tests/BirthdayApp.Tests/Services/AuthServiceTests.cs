@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using AwesomeAssertions;
 using BirthdayApp.AutoMapper;
 using BirthdayApp.DTO;
@@ -64,19 +64,32 @@ namespace BirthdayApp.Tests.Services
 
         private static IdentityError Error(string code, string description) => new() { Code = code, Description = description };
 
+        [Theory]
+        [InlineData("DuplicateEmail")]
+        [InlineData("DuplicateUserName")]
+        public async Task RegisterAsync_treats_a_taken_email_like_a_success(string code)
+        {
+            _userManager.CreateAsync(Arg.Any<ApplicationUser>(), Password).Returns(
+                IdentityResult.Failed(Error(code, "Taken.")));
+
+            var act = () => _service.RegisterAsync(CreateRegisterDto());
+
+            await act.Should().NotThrowAsync();
+        }
+
         [Fact]
-        public async Task RegisterAsync_reports_a_duplicate_email_once_under_Email()
+        public async Task RegisterAsync_never_reports_a_taken_email_next_to_other_errors()
         {
             var errors = await RegisterErrorsAsync(
                 Error("DuplicateUserName", "User name taken."),
-                Error("DuplicateEmail", "Email taken."));
+                Error("DuplicateEmail", "Email taken."),
+                Error("InvalidEmail", "Bad."));
 
             errors.Keys.Should().Equal("Email");
-            errors["Email"].Should().Equal("Email taken.");
+            errors["Email"].Should().Equal("Bad.");
         }
 
         [Theory]
-        [InlineData("DuplicateUserName")]
         [InlineData("InvalidUserName")]
         [InlineData("InvalidEmail")]
         public async Task RegisterAsync_reports_user_name_and_email_errors_under_Email(string code)
