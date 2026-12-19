@@ -20,6 +20,7 @@ namespace BirthdayApp.Tests.Services
             Substitute.For<IUserStore<ApplicationUser>>(), null, null, null, null, null, null, null, null);
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
+        private readonly IPasswordHasher<ApplicationUser> _passwordHasher = Substitute.For<IPasswordHasher<ApplicationUser>>();
         private readonly AuthService _service;
 
         public AuthServiceTests()
@@ -28,7 +29,7 @@ namespace BirthdayApp.Tests.Services
                 _userManager, Substitute.For<IHttpContextAccessor>(),
                 Substitute.For<IUserClaimsPrincipalFactory<ApplicationUser>>(), null, null, null, null);
             var mapper = new MapperConfiguration(cfg => cfg.AddProfile<AutoMapperProfile>(), NullLoggerFactory.Instance).CreateMapper();
-            _service = new AuthService(_userManager, _signInManager, _tokenService, mapper);
+            _service = new AuthService(_userManager, _signInManager, _passwordHasher, _tokenService, mapper);
         }
 
         private static RegisterDTO CreateRegisterDto() => new()
@@ -111,8 +112,9 @@ namespace BirthdayApp.Tests.Services
 
             var act = () => _service.LoginAsync(CreateLoginDto());
 
-            await act.Should().ThrowExactlyAsync<UnauthorizedException>();
+            (await act.Should().ThrowExactlyAsync<UnauthorizedException>()).WithMessage(AuthService.InvalidCredentials);
             _tokenService.DidNotReceive().CreateToken(Arg.Any<ApplicationUser>());
+            _passwordHasher.Received(1).VerifyHashedPassword(Arg.Any<ApplicationUser>(), Arg.Any<string>(), Password);
         }
 
         [Fact]
@@ -120,12 +122,30 @@ namespace BirthdayApp.Tests.Services
         {
             var user = new ApplicationUser { Id = "user-1", Email = "user@example.test" };
             _userManager.FindByEmailAsync("user@example.test").Returns(user);
-            _signInManager.CheckPasswordSignInAsync(user, Password, false).Returns(SignInResult.Failed);
+            _signInManager.CheckPasswordSignInAsync(user, Password, true).Returns(SignInResult.Failed);
 
             var act = () => _service.LoginAsync(CreateLoginDto());
 
-            await act.Should().ThrowExactlyAsync<UnauthorizedException>();
+            (await act.Should().ThrowExactlyAsync<UnauthorizedException>()).WithMessage(AuthService.InvalidCredentials);
             _tokenService.DidNotReceive().CreateToken(Arg.Any<ApplicationUser>());
+            // Identity already hashed the password, so no extra dummy check is needed.
+            _passwordHasher.DidNotReceive().VerifyHashedPassword(Arg.Any<ApplicationUser>(), Arg.Any<string>(), Arg.Any<string>());
+        }
+
+        [Theory]
+        [InlineData(true)]    // locked out
+        [InlineData(false)]   // not allowed (e.g. email not confirmed, from B-EmailCode)
+        public async Task LoginAsync_refused_before_the_password_check_gets_the_same_401_and_spends_the_same_time(bool lockedOut)
+        {
+            var user = new ApplicationUser { Id = "user-1", Email = "user@example.test" };
+            _userManager.FindByEmailAsync("user@example.test").Returns(user);
+            _signInManager.CheckPasswordSignInAsync(user, Password, true)
+                .Returns(lockedOut ? SignInResult.LockedOut : SignInResult.NotAllowed);
+
+            var act = () => _service.LoginAsync(CreateLoginDto());
+
+            (await act.Should().ThrowExactlyAsync<UnauthorizedException>()).WithMessage(AuthService.InvalidCredentials);
+            _passwordHasher.Received(1).VerifyHashedPassword(Arg.Any<ApplicationUser>(), Arg.Any<string>(), Password);
         }
 
         [Fact]
@@ -133,7 +153,7 @@ namespace BirthdayApp.Tests.Services
         {
             var user = new ApplicationUser { Id = "user-1", Email = "user@example.test" };
             _userManager.FindByEmailAsync("user@example.test").Returns(user);
-            _signInManager.CheckPasswordSignInAsync(user, Password, false).Returns(SignInResult.Success);
+            _signInManager.CheckPasswordSignInAsync(user, Password, true).Returns(SignInResult.Success);
             _tokenService.CreateToken(user).Returns("jwt");
 
             (await _service.LoginAsync(CreateLoginDto())).Should().Be("jwt");
