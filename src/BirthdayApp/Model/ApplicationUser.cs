@@ -5,7 +5,8 @@ namespace BirthdayApp.Model
     public class ApplicationUser : IdentityUser
     {
         public string Name { get; set; } = null!;
-        public DateOnly BirthDate { get; set; }
+        // Null until the user sets it: Google sign-in gives no birthday.
+        public DateOnly? BirthDate { get; set; }
 
         public ICollection<WishItem> WishItems { get; set; } = new List<WishItem>();
 

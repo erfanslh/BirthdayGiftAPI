@@ -16,6 +16,7 @@ namespace BirthdayApp.Tests.Repository
     {
         private const string InitialCreate = "20261217020938_InitialCreate";
         private const string BeforeEmailCodes = "20261218234059_AddWishItemBookedAtUpdatedAt";
+        private const string BeforeOptionalBirthDate = "20261219113327_AddEmailVerificationCodes";
 
         private readonly PostgresFixture _database;
         private readonly string _databaseName = $"migration_{Guid.NewGuid():N}";
@@ -163,6 +164,42 @@ namespace BirthdayApp.Tests.Repository
             }
 
             (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'old-user' AND "EmailConfirmed" """))
+                .Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Making_birth_date_optional_keeps_existing_birthdays_and_allows_users_without_one()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.GetService<IMigrator>().MigrateAsync(BeforeOptionalBirthDate);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('old-user', 'Old', DATE '1990-01-01', true, false, false, false, 0);
+                    """);
+            }
+
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+
+                // A Google user has no birthday at first.
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('google-user', 'Google', NULL, true, false, false, false, 0);
+                    """);
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'old-user' AND "BirthDate" = DATE '1990-01-01'"""))
+                .Should().Be(1);
+            (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'google-user' AND "BirthDate" IS NULL"""))
                 .Should().Be(1);
         }
     }

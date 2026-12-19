@@ -30,7 +30,8 @@ namespace BirthdayApp.Tests.Services
                 _userManager, Substitute.For<IHttpContextAccessor>(),
                 Substitute.For<IUserClaimsPrincipalFactory<ApplicationUser>>(), null, null, null, null);
             var mapper = new MapperConfiguration(cfg => cfg.AddProfile<AutoMapperProfile>(), NullLoggerFactory.Instance).CreateMapper();
-            _service = new AuthService(_userManager, _signInManager, _passwordHasher, _tokenService, _codes, mapper);
+            _service = new AuthService(_userManager, _signInManager, _passwordHasher, _tokenService, _codes,
+                Substitute.For<IGoogleTokenValidator>(), mapper);
         }
 
         private static RegisterDTO CreateRegisterDto() => new()

@@ -35,6 +35,7 @@ namespace BirthdayApp.Tests.Integration
         [InlineData("/api/auth/login")]
         [InlineData("/api/auth/verify")]
         [InlineData("/api/auth/resend")]
+        [InlineData("/api/auth/google")]
         public async Task Each_auth_route_answers_429_after_the_limit(string route)
         {
             var client = _factory.CreateClient();

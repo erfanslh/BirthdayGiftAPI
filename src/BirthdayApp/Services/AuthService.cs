@@ -12,22 +12,29 @@ namespace BirthdayApp.Services
         public const string InvalidCredentials = "Invalid email or password.";
         // One message for every refused code, so verify never tells whether the email exists or is confirmed.
         public const string InvalidCode = "Invalid or expired code.";
+        // One message for every refused Google sign-in (bad token, unverified email, locked out).
+        public const string InvalidGoogleSignIn = "Google sign-in failed.";
+        // Identity's name for the external login provider, stored in AspNetUserLogins.
+        public const string GoogleProvider = "Google";
 
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
         private readonly ITokenService _tokenService;
         private readonly IVerificationCodeService _codes;
+        private readonly IGoogleTokenValidator _google;
         private readonly IMapper _mapper;
 
         public AuthService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager,
-            IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IVerificationCodeService codes, IMapper mapper)
+            IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IVerificationCodeService codes,
+            IGoogleTokenValidator google, IMapper mapper)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
             _codes = codes;
+            _google = google;
             _mapper = mapper;
         }
 
@@ -131,6 +138,69 @@ namespace BirthdayApp.Services
             if (user is { EmailConfirmed: false })
             {
                 await _codes.SendCodeAsync(user);
+            }
+        }
+
+        public async Task<string> GoogleSignInAsync(GoogleSignInDTO googleDTO)
+        {
+            var google = await _google.ValidateAsync(googleDTO.IdToken);
+            // Only an email Google has verified may create an account or be linked to one.
+            if (google is not { EmailVerified: true })
+            {
+                throw new UnauthorizedException(InvalidGoogleSignIn);
+            }
+
+            // The Google id never changes, so an already linked account is found even if the Google email changed.
+            var linked = await _userManager.FindByLoginAsync(GoogleProvider, google.Subject);
+            var user = linked ?? await _userManager.FindByEmailAsync(google.Email);
+
+            // Checked before anything is changed: a refused request leaves the account as it was.
+            if (user is not null && await _userManager.IsLockedOutAsync(user))
+            {
+                throw new UnauthorizedException(InvalidGoogleSignIn);
+            }
+
+            if (linked is null)
+            {
+                user = await LinkGoogleAsync(user, google);
+            }
+
+            return _tokenService.CreateToken(user!);
+        }
+
+        /// <summary>
+        /// Links Google to the account with the same email, or creates a new account (confirmed, no password, no birthday).
+        /// An unconfirmed account's password was never proven by anyone, so it is removed: only the Google owner gets in.
+        /// </summary>
+        private async Task<ApplicationUser> LinkGoogleAsync(ApplicationUser? user, GoogleUser google)
+        {
+            if (user is null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = google.Email,
+                    Email = google.Email,
+                    Name = google.Name ?? google.Email,
+                    EmailConfirmed = true
+                };
+                ThrowIfFailed(await _userManager.CreateAsync(user));
+            }
+            else if (!user.EmailConfirmed)
+            {
+                ThrowIfFailed(await _userManager.RemovePasswordAsync(user));
+                user.EmailConfirmed = true;
+                ThrowIfFailed(await _userManager.UpdateAsync(user));
+            }
+
+            ThrowIfFailed(await _userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, google.Subject, GoogleProvider)));
+            return user;
+        }
+
+        private static void ThrowIfFailed(IdentityResult result)
+        {
+            if (!result.Succeeded)
+            {
+                throw new ValidationFailedException(ToFieldErrors(result.Errors));
             }
         }
 
