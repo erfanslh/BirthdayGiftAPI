@@ -12,5 +12,7 @@ namespace BirthdayApp.Services
         Task<string> VerifyEmailAsync(VerifyEmailDTO verifyDTO);
         // emails a new code to an unconfirmed user; does nothing (and says nothing) otherwise
         Task ResendCodeAsync(ResendCodeDTO resendDTO);
+        // signs in with a Google ID token (finds, links or creates the user) and returns a JWT; throws UnauthorizedException (one message) otherwise
+        Task<string> GoogleSignInAsync(GoogleSignInDTO googleDTO);
     }
 }

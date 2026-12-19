@@ -55,6 +55,15 @@ namespace BirthdayApp.Controllers
             return NoContent();
         }
 
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
+        [HttpPost("google")]
+        public async Task<IActionResult> Google(GoogleSignInDTO googleDTO)
+        {
+            var token = await _authService.GoogleSignInAsync(googleDTO);
+            return Ok(new { token });
+        }
+
         [HttpGet("me")]
         public IActionResult GetProfile()
         {
