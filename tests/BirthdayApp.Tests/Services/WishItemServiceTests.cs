@@ -85,6 +85,28 @@ namespace BirthdayApp.Tests.Services
         }
 
         [Fact]
+        public async Task UpdateAsync_records_when_the_wish_really_changed()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, new UpdateWishItemDTO { Title = "New title" });
+
+            wish.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_with_the_same_values_does_not_record_a_change()
+        {
+            var wish = CreateWish();
+            _wishRepository.GetByIdAsync(WishId).Returns(wish);
+
+            await CreateServiceWithRealMapper().UpdateAsync(WishId, OwnerId, new UpdateWishItemDTO { Title = "Book" });
+
+            wish.UpdatedAt.Should().BeNull();
+        }
+
+        [Fact]
         public async Task UpdateAsync_keeps_the_booking_and_the_owner()
         {
             var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
@@ -203,6 +225,21 @@ namespace BirthdayApp.Tests.Services
             result.OwnerName.Should().Be("Olivia");
             result.OwnerBirthDate.Should().Be(new DateOnly(1990, 5, 17));
             result.RemovedByOwner.Should().BeFalse();
+            result.UpdatedAfterYouBooked.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task GetMyBookingsAsync_marks_a_wish_edited_after_booking()
+        {
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            wish.BookedAt = DateTime.UtcNow.AddHours(-1);
+            wish.UpdatedAt = DateTime.UtcNow;
+            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia" };
+            _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
+
+            var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();
+
+            result.UpdatedAfterYouBooked.Should().BeTrue();
         }
 
         [Fact]
@@ -252,6 +289,24 @@ namespace BirthdayApp.Tests.Services
                 (2, true, false),
                 (3, false, false),
             });
+        }
+
+        [Theory]
+        [InlineData(FriendId, 1, true)]          // booker, edited after booking
+        [InlineData(FriendId, -1, false)]        // booker, edited before booking
+        [InlineData("other-friend", 1, false)]   // not the booker: never told
+        public async Task GetFriendWishesAsync_tells_only_the_booker_about_a_later_edit(string viewer, int minutesAfterBooking, bool expected)
+        {
+            var bookedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+            var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
+            wish.BookedAt = bookedAt;
+            wish.UpdatedAt = bookedAt.AddMinutes(minutesAfterBooking);
+            _friendshipRepository.IsFriendAsync(OwnerId, viewer).Returns(true);
+            _wishRepository.GetUserWishListAsync(OwnerId).Returns(new List<WishItem> { wish });
+
+            var result = (await CreateServiceWithRealMapper().GetFriendWishesAsync(OwnerId, viewer)).Single();
+
+            result.UpdatedAfterYouBooked.Should().Be(expected);
         }
 
         #endregion

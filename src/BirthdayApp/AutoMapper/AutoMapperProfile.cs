@@ -31,17 +31,26 @@ namespace BirthdayApp.AutoMapper
             // Entity -> response DTO maps are validated against the response (every field filled).
             CreateMap<WishItem, FriendWishDTO>()
                 .ForMember(dest => dest.BookedByMe, opt => opt.MapFrom((src, _, _, context) =>
-                    src.BookedByUser != null && src.BookedByUser == (string)context.Items[ViewerId]));
+                    IsBookedBy(src, context)))
+                .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom((src, _, _, context) =>
+                    IsBookedBy(src, context) && UpdatedAfterBooking(src)));
             CreateMap<WishItem, MyWishDTO>();
             // Owner must be loaded (Include) before mapping.
             CreateMap<WishItem, MyBookingDTO>()
                 .ForMember(dest => dest.WishId, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner!.Name))
                 .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate))
-                .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null));
+                .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null))
+                .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom(src => UpdatedAfterBooking(src)));
             CreateMap<Friendship, FriendshipDTO>()
                 .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
                 .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));
         }
+
+        private static bool IsBookedBy(WishItem wish, ResolutionContext context) =>
+            wish.BookedByUser != null && wish.BookedByUser == (string)context.Items[ViewerId];
+
+        // Comparing two nullable dates is false when either is null (never edited, or not booked).
+        private static bool UpdatedAfterBooking(WishItem wish) => wish.UpdatedAt > wish.BookedAt;
     }
 }

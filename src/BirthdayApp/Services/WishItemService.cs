@@ -66,6 +66,7 @@ namespace BirthdayApp.Services
             // Mirror what the database now holds, for the response.
             bookWish.IsBooked = true;
             bookWish.BookedByUser = bookedByUser;
+            bookWish.BookedAt = DateTime.UtcNow;
             return ToFriendWish(bookWish, bookedByUser);
         }
         public async Task<FriendWishDTO> UnBookWishAsync(int id, string bookedByUser)
@@ -89,6 +90,7 @@ namespace BirthdayApp.Services
 
             bookWish.IsBooked = false;
             bookWish.BookedByUser = null;
+            bookWish.BookedAt = null;
             return ToFriendWish(bookWish, bookedByUser);
         }
         #endregion
@@ -116,9 +118,15 @@ namespace BirthdayApp.Services
         public async Task<MyWishDTO> UpdateAsync(int id, string userid, UpdateWishItemDTO updateDto)
         {
             var wish = await GetOwnWishAsync(id, userid);
+            var before = (wish.Title, wish.Description, wish.Link);
             // The wish is tracked, so EF writes only the columns that changed (Title, Description, Link).
             // Calling Update() would mark every column modified and overwrite a booking made meanwhile.
             _mapper.Map(updateDto, wish);
+            // Only a real change counts, so saving an unchanged form doesn't warn the booker.
+            if (before != (wish.Title, wish.Description, wish.Link))
+            {
+                wish.UpdatedAt = DateTime.UtcNow;
+            }
             await _wishRepository.SaveChangesAsync();
             return _mapper.Map<MyWishDTO>(wish);
         }
