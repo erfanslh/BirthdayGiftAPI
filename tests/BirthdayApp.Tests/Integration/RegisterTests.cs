@@ -60,16 +60,30 @@ namespace BirthdayApp.Tests.Integration
         }
 
         [Fact]
-        public async Task Duplicate_email_returns_400_with_identity_errors()
+        public async Task Taken_email_gets_the_same_answer_as_a_new_one()
         {
             await _factory.CreateUserAsync("taken@example.test");
 
-            var response = await RegisterAsync("taken@example.test");
+            var taken = await RegisterAsync("taken@example.test");
+            var fresh = await RegisterAsync("fresh@example.test");
 
-            var errors = await ShouldBeValidationProblemAsync(response);
-            errors.EnumerateObject().Select(e => e.Name).Should().Equal("Email");
-            errors.GetProperty("Email").GetArrayLength().Should().Be(1);
+            taken.StatusCode.Should().Be(fresh.StatusCode);
+            (await taken.Content.ReadAsStringAsync()).Should().Be(await fresh.Content.ReadAsStringAsync());
             (await CountUsersAsync("taken@example.test")).Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Registering_a_taken_email_does_not_change_the_existing_account()
+        {
+            await _factory.CreateUserAsync("taken@example.test");
+
+            await RegisterAsync("taken@example.test", password: "Other!Pass456");
+
+            var client = _factory.CreateClient();
+            (await client.PostAsJsonAsync("/api/auth/login", new { email = "taken@example.test", password = ValidPassword }))
+                .StatusCode.Should().Be(HttpStatusCode.OK);
+            (await client.PostAsJsonAsync("/api/auth/login", new { email = "taken@example.test", password = "Other!Pass456" }))
+                .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
         [Fact]
