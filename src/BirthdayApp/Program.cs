@@ -94,7 +94,16 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 
 
 // Identity Configuration
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        // One account per email, also for users not created through register (e.g. Google sign-in).
+        options.User.RequireUniqueEmail = true;
+        // Takes effect once login passes lockoutOnFailure: true (B-LoginHardening).
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+        // SignIn.RequireConfirmedEmail is switched on in B-EmailCode, together with the confirmation step.
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 

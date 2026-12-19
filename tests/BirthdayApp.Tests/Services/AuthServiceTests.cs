@@ -52,19 +52,56 @@ namespace BirthdayApp.Tests.Services
                 Arg.Is<ApplicationUser>(u => u.UserName == "new@example.test" && u.Email == "new@example.test"), Password);
         }
 
-        [Fact]
-        public async Task RegisterAsync_throws_identity_errors_keyed_by_code()
+        private async Task<IDictionary<string, string[]>> RegisterErrorsAsync(params IdentityError[] errors)
         {
-            _userManager.CreateAsync(Arg.Any<ApplicationUser>(), Password).Returns(IdentityResult.Failed(
-                new IdentityError { Code = "DuplicateUserName", Description = "Taken." },
-                new IdentityError { Code = "PasswordTooShort", Description = "Short." },
-                new IdentityError { Code = "PasswordTooShort", Description = "Still short." }));
+            _userManager.CreateAsync(Arg.Any<ApplicationUser>(), Password).Returns(IdentityResult.Failed(errors));
 
             var act = () => _service.RegisterAsync(CreateRegisterDto());
 
-            var errors = (await act.Should().ThrowExactlyAsync<ValidationFailedException>()).Which.Errors;
-            errors["DuplicateUserName"].Should().Equal("Taken.");
-            errors["PasswordTooShort"].Should().Equal("Short.", "Still short.");
+            return (await act.Should().ThrowExactlyAsync<ValidationFailedException>()).Which.Errors;
+        }
+
+        private static IdentityError Error(string code, string description) => new() { Code = code, Description = description };
+
+        [Fact]
+        public async Task RegisterAsync_reports_a_duplicate_email_once_under_Email()
+        {
+            var errors = await RegisterErrorsAsync(
+                Error("DuplicateUserName", "User name taken."),
+                Error("DuplicateEmail", "Email taken."));
+
+            errors.Keys.Should().Equal("Email");
+            errors["Email"].Should().Equal("Email taken.");
+        }
+
+        [Theory]
+        [InlineData("DuplicateUserName")]
+        [InlineData("InvalidUserName")]
+        [InlineData("InvalidEmail")]
+        public async Task RegisterAsync_reports_user_name_and_email_errors_under_Email(string code)
+        {
+            var errors = await RegisterErrorsAsync(Error(code, "Bad."));
+
+            errors["Email"].Should().Equal("Bad.");
+        }
+
+        [Fact]
+        public async Task RegisterAsync_groups_password_errors_under_Password()
+        {
+            var errors = await RegisterErrorsAsync(
+                Error("PasswordTooShort", "Short."),
+                Error("PasswordRequiresUpper", "Upper."));
+
+            errors.Keys.Should().Equal("Password");
+            errors["Password"].Should().Equal("Short.", "Upper.");
+        }
+
+        [Fact]
+        public async Task RegisterAsync_keeps_the_code_for_errors_without_a_field()
+        {
+            var errors = await RegisterErrorsAsync(Error("ConcurrencyFailure", "Try again."));
+
+            errors["ConcurrencyFailure"].Should().Equal("Try again.");
         }
 
         [Fact]
