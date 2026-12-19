@@ -1,7 +1,9 @@
 ﻿using BirthdayApp.DTO;
+using BirthdayApp.Options;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace BirthdayApp.Controllers
@@ -18,6 +20,7 @@ namespace BirthdayApp.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDTO registerDTO)
         {
@@ -26,6 +29,7 @@ namespace BirthdayApp.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginDTO loginDTO)
         {
@@ -34,6 +38,7 @@ namespace BirthdayApp.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
         [HttpPost("verify")]
         public async Task<IActionResult> Verify(VerifyEmailDTO verifyDTO)
         {
@@ -42,6 +47,7 @@ namespace BirthdayApp.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
         [HttpPost("resend")]
         public async Task<IActionResult> Resend(ResendCodeDTO resendDTO)
         {
