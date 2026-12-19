@@ -35,6 +35,9 @@ namespace BirthdayApp.Tests.Integration
 
         public FakeEmailSender Emails { get; } = new();
 
+        // Google sign-in never calls Google in tests.
+        public FakeGoogleTokenValidator Google { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -44,6 +47,8 @@ namespace BirthdayApp.Tests.Integration
             builder.UseSetting("Jwt:Audience", "BirthdayApp.Tests");
             builder.UseSetting("RateLimit:PermitLimit", _authPermitLimit.ToString());
             builder.UseSetting("RateLimit:WindowSeconds", _authWindowSeconds.ToString());
+            builder.UseSetting("Google:ClientId", "birthdayapp-tests.apps.googleusercontent.com");
+            builder.ConfigureTestServices(services => services.AddSingleton<IGoogleTokenValidator>(Google));
             if (_fakeEmail)
             {
                 builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
