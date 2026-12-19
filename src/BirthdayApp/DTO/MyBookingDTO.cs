@@ -11,7 +11,7 @@
         public string? Link { get; set; }
         public string OwnerId { get; set; } = null!;
         public string OwnerName { get; set; } = null!;
-        public DateOnly OwnerBirthDate { get; set; }
+        public DateOnly? OwnerBirthDate { get; set; }
         public bool RemovedByOwner { get; set; }
         public bool UpdatedAfterYouBooked { get; set; }
     }
