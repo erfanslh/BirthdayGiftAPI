@@ -91,6 +91,9 @@ builder.Services.AddScoped<IWishItemService, WishItemService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+//Email - stateless (one SMTP connection per email), so one shared instance
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
 
 
 // Identity Configuration
