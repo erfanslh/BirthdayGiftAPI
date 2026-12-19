@@ -21,6 +21,7 @@ namespace BirthdayApp.Tests.Services
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
         private readonly IPasswordHasher<ApplicationUser> _passwordHasher = Substitute.For<IPasswordHasher<ApplicationUser>>();
+        private readonly IVerificationCodeService _codes = Substitute.For<IVerificationCodeService>();
         private readonly AuthService _service;
 
         public AuthServiceTests()
@@ -29,7 +30,7 @@ namespace BirthdayApp.Tests.Services
                 _userManager, Substitute.For<IHttpContextAccessor>(),
                 Substitute.For<IUserClaimsPrincipalFactory<ApplicationUser>>(), null, null, null, null);
             var mapper = new MapperConfiguration(cfg => cfg.AddProfile<AutoMapperProfile>(), NullLoggerFactory.Instance).CreateMapper();
-            _service = new AuthService(_userManager, _signInManager, _passwordHasher, _tokenService, mapper);
+            _service = new AuthService(_userManager, _signInManager, _passwordHasher, _tokenService, _codes, mapper);
         }
 
         private static RegisterDTO CreateRegisterDto() => new()
@@ -159,6 +160,175 @@ namespace BirthdayApp.Tests.Services
 
             (await act.Should().ThrowExactlyAsync<UnauthorizedException>()).WithMessage(AuthService.InvalidCredentials);
             _passwordHasher.Received(1).VerifyHashedPassword(Arg.Any<ApplicationUser>(), Arg.Any<string>(), Password);
+        }
+
+        [Fact]
+        public async Task RegisterAsync_emails_a_code_to_the_new_user()
+        {
+            _userManager.CreateAsync(Arg.Any<ApplicationUser>(), Password).Returns(IdentityResult.Success);
+
+            await _service.RegisterAsync(CreateRegisterDto());
+
+            await _codes.Received(1).SendCodeAsync(Arg.Is<ApplicationUser>(u => u.Email == "new@example.test"));
+        }
+
+        private ApplicationUser TakenEmail(bool confirmed)
+        {
+            var existing = new ApplicationUser { Id = "existing", Email = "new@example.test", EmailConfirmed = confirmed };
+            _userManager.CreateAsync(Arg.Any<ApplicationUser>(), Password)
+                .Returns(IdentityResult.Failed(Error("DuplicateEmail", "Taken.")));
+            _userManager.FindByEmailAsync("new@example.test").Returns(existing);
+            _userManager.RemovePasswordAsync(existing).Returns(IdentityResult.Success);
+            _userManager.AddPasswordAsync(existing, Password).Returns(IdentityResult.Success);
+            return existing;
+        }
+
+        [Fact]
+        public async Task RegisterAsync_with_a_taken_confirmed_email_tells_the_owner_and_changes_nothing()
+        {
+            var existing = TakenEmail(confirmed: true);
+
+            await _service.RegisterAsync(CreateRegisterDto());
+
+            await _codes.Received(1).SendAccountExistsAsync(existing);
+            await _codes.DidNotReceive().SendCodeAsync(Arg.Any<ApplicationUser>());
+            await _userManager.DidNotReceive().RemovePasswordAsync(Arg.Any<ApplicationUser>());
+        }
+
+        [Fact]
+        public async Task RegisterAsync_with_a_taken_unconfirmed_email_takes_the_newest_password_and_sends_a_code()
+        {
+            var existing = TakenEmail(confirmed: false);
+
+            await _service.RegisterAsync(CreateRegisterDto());
+
+            Received.InOrder(() =>
+            {
+                _userManager.RemovePasswordAsync(existing);
+                _userManager.AddPasswordAsync(existing, Password);
+                _codes.SendCodeAsync(existing);
+            });
+            await _codes.DidNotReceive().SendAccountExistsAsync(Arg.Any<ApplicationUser>());
+        }
+
+        private const string Code = "123456";
+
+        private static VerifyEmailDTO VerifyDto() => new() { Email = "user@example.test", Password = Password, Code = Code };
+
+        private async Task ShouldRefuseVerifyAsync()
+        {
+            var act = () => _service.VerifyEmailAsync(VerifyDto());
+
+            (await act.Should().ThrowExactlyAsync<BadRequestException>()).WithMessage(AuthService.InvalidCode);
+            _tokenService.DidNotReceive().CreateToken(Arg.Any<ApplicationUser>());
+            await _userManager.DidNotReceive().UpdateAsync(Arg.Any<ApplicationUser>());
+        }
+
+        // Every refusal costs two hash checks (password + code), like a real attempt.
+        private void ShouldSpendDummyChecksFor(params string[] values)
+        {
+            foreach (var value in values)
+            {
+                _passwordHasher.Received(1).VerifyHashedPassword(Arg.Any<ApplicationUser>(), Arg.Any<string>(), value);
+            }
+        }
+
+        private ApplicationUser UnconfirmedUser(bool rightPassword = true)
+        {
+            var user = new ApplicationUser { Id = "u" };
+            _userManager.FindByEmailAsync("user@example.test").Returns(user);
+            _userManager.CheckPasswordAsync(user, Password).Returns(rightPassword);
+            return user;
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_refuses_an_unknown_email_and_spends_the_same_time()
+        {
+            _userManager.FindByEmailAsync("user@example.test").Returns((ApplicationUser?)null);
+
+            await ShouldRefuseVerifyAsync();
+            ShouldSpendDummyChecksFor(Password, Code);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_refuses_an_already_confirmed_user_and_spends_the_same_time()
+        {
+            _userManager.FindByEmailAsync("user@example.test").Returns(new ApplicationUser { Id = "u", EmailConfirmed = true });
+
+            await ShouldRefuseVerifyAsync();
+            await _codes.DidNotReceive().VerifyAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
+            ShouldSpendDummyChecksFor(Password, Code);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_refuses_a_locked_out_user_without_checking_anything()
+        {
+            var user = UnconfirmedUser();
+            _userManager.IsLockedOutAsync(user).Returns(true);
+
+            await ShouldRefuseVerifyAsync();
+            await _userManager.DidNotReceive().CheckPasswordAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
+            await _codes.DidNotReceive().VerifyAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
+            ShouldSpendDummyChecksFor(Password, Code);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_refuses_a_wrong_password_without_using_up_a_code_try_and_counts_a_failure()
+        {
+            var user = UnconfirmedUser(rightPassword: false);
+
+            await ShouldRefuseVerifyAsync();
+            await _codes.DidNotReceive().VerifyAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
+            await _userManager.Received(1).AccessFailedAsync(user);
+            ShouldSpendDummyChecksFor(Code);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_refuses_a_code_the_code_service_rejects_and_counts_a_failure()
+        {
+            var user = UnconfirmedUser();
+            _codes.VerifyAsync(user, Code).Returns(false);
+
+            await ShouldRefuseVerifyAsync();
+            await _userManager.Received(1).AccessFailedAsync(user);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_confirms_the_email_resets_failures_and_returns_a_token()
+        {
+            var user = UnconfirmedUser();
+            _codes.VerifyAsync(user, Code).Returns(true);
+            _userManager.UpdateAsync(user).Returns(IdentityResult.Success);
+            _tokenService.CreateToken(user).Returns("jwt");
+
+            (await _service.VerifyEmailAsync(VerifyDto())).Should().Be("jwt");
+            await _userManager.Received(1).UpdateAsync(Arg.Is<ApplicationUser>(u => u.EmailConfirmed));
+            await _userManager.Received(1).ResetAccessFailedCountAsync(user);
+            await _userManager.DidNotReceive().AccessFailedAsync(Arg.Any<ApplicationUser>());
+        }
+
+        [Theory]
+        [InlineData(false)]   // unknown email
+        [InlineData(true)]    // already confirmed
+        public async Task ResendCodeAsync_sends_nothing_for_an_unknown_or_confirmed_email(bool exists)
+        {
+            _userManager.FindByEmailAsync("user@example.test")
+                .Returns(exists ? new ApplicationUser { EmailConfirmed = true } : null);
+
+            await _service.ResendCodeAsync(new ResendCodeDTO { Email = "user@example.test" });
+
+            await _codes.DidNotReceive().SendCodeAsync(Arg.Any<ApplicationUser>());
+        }
+
+        [Fact]
+        public async Task ResendCodeAsync_sends_a_code_to_an_unconfirmed_user()
+        {
+            var user = new ApplicationUser { Id = "u" };
+            _userManager.FindByEmailAsync("user@example.test").Returns(user);
+
+            await _service.ResendCodeAsync(new ResendCodeDTO { Email = "user@example.test" });
+
+            await _codes.Received(1).SendCodeAsync(user);
         }
 
         [Fact]

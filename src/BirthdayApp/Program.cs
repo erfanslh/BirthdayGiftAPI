@@ -90,6 +90,9 @@ builder.Services.AddScoped<IWishItemService, WishItemService>();
 //Auth - token creation has no per-request state; AuthService uses the scoped UserManager
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+//Email codes - scoped, they use the per-request DbContext
+builder.Services.AddScoped<IEmailVerificationCodeRepository, EmailVerificationCodeRepository>();
+builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 
 //Email - stateless (one SMTP connection per email), so one shared instance
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
@@ -105,7 +108,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         options.Lockout.AllowedForNewUsers = true;
-        // SignIn.RequireConfirmedEmail is switched on in B-EmailCode, together with the confirmation step.
+        // Login needs a confirmed email (register → emailed code → verify); unconfirmed users get the usual 401.
+        options.SignIn.RequireConfirmedEmail = true;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();

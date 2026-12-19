@@ -1,4 +1,4 @@
-using AwesomeAssertions;
+﻿using AwesomeAssertions;
 using BirthdayApp.Model;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,11 +41,10 @@ namespace BirthdayApp.Tests.Integration
             Options.Lockout.AllowedForNewUsers.Should().BeTrue();
         }
 
-        // Switched on in B-EmailCode, together with the confirmation step; until then sign-up must stay usable.
         [Fact]
-        public void Confirmed_email_is_not_required_yet()
+        public void Login_requires_a_confirmed_email()
         {
-            Options.SignIn.RequireConfirmedEmail.Should().BeFalse();
+            Options.SignIn.RequireConfirmedEmail.Should().BeTrue();
         }
 
         [Fact]
