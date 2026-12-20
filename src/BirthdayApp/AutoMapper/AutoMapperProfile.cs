@@ -49,6 +49,12 @@ namespace BirthdayApp.AutoMapper
             CreateMap<ApplicationUser, UserSearchResultDTO>()
                 .ForMember(dest => dest.Relationship, opt => opt.Ignore())
                 .ForMember(dest => dest.RequestId, opt => opt.Ignore());
+            // Only friends with a birthday are mapped; BirthdayService sets the three computed fields.
+            CreateMap<ApplicationUser, UpcomingBirthdayDTO>()
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.NextBirthday, opt => opt.Ignore())
+                .ForMember(dest => dest.DaysUntil, opt => opt.Ignore())
+                .ForMember(dest => dest.TurningAge, opt => opt.Ignore());
             // Requester and Receiver must be loaded; pass the viewer like for FriendWishDTO.
             CreateMap<Friendship, FriendRequestDTO>()
                 .ForMember(dest => dest.RequestId, opt => opt.MapFrom(src => src.Id))
