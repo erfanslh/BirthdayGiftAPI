@@ -1,4 +1,5 @@
-﻿using BirthdayApp.Model;
+﻿using BirthdayApp.DTO;
+using BirthdayApp.Model;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,9 +15,11 @@ namespace BirthdayApp.Controllers
     {
         
         private readonly IFriendshipService _service;
-        public FriendsController(IFriendshipService service)
+        private readonly IBirthdayService _birthdayService;
+        public FriendsController(IFriendshipService service, IBirthdayService birthdayService)
         {
             _service = service;
+            _birthdayService = birthdayService;
         }
 
 
@@ -89,6 +92,19 @@ namespace BirthdayApp.Controllers
             }
 
             return Ok(await _service.GetFriendsAsync(user));
+        }
+
+        // GET /api/friends/birthdays?days=30
+        [HttpGet("birthdays")]
+        public async Task<IActionResult> GetUpcomingBirthdays([FromQuery] UpcomingBirthdaysQueryDTO query)
+        {
+            var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (user is null)
+            {
+                return Unauthorized();
+            }
+
+            return Ok(await _birthdayService.GetUpcomingAsync(user, query.Days));
         }
         
         [HttpGet("requests")]
