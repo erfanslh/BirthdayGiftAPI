@@ -13,10 +13,12 @@ namespace BirthdayApp.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IProfileService _profileService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IProfileService profileService)
         {
             _authService = authService;
+            _profileService = profileService;
         }
 
         [AllowAnonymous]
@@ -65,11 +67,14 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpGet("me")]
-        public IActionResult GetProfile()
+        public async Task<IActionResult> GetProfile()
         {
-            var email = User.FindFirstValue(ClaimTypes.Email);
-
-            return Ok(new { Email = email });
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
+            return Ok(await _profileService.GetAsync(userId));
         }
     }
 }

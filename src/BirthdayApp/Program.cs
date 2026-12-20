@@ -92,6 +92,8 @@ builder.Services.AddScoped<IWishItemService, WishItemService>();
 //Auth - token creation has no per-request state; AuthService uses the scoped UserManager
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+//Profile - scoped, it uses the scoped UserManager
+builder.Services.AddScoped<IProfileService, ProfileService>();
 //Google sign-in - stateless (Google's library caches Google's public keys itself), so one shared instance
 builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 //Email codes - scoped, they use the per-request DbContext
