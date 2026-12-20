@@ -5,6 +5,7 @@ using BirthdayApp.Middlewares;
 using BirthdayApp.Model;
 using BirthdayApp.Options;
 using BirthdayApp.Repository;
+using BirthdayApp.Seed;
 using BirthdayApp.Services;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -277,6 +278,22 @@ builder.Services.AddCors(options =>
 #endregion
 
 var app = builder.Build();
+
+// `dotnet run --project src/BirthdayApp -- seed`: add demo data to the development database, then exit.
+// Only on request: tests also run as Development and need an empty database.
+if (args.Contains("seed"))
+{
+    if (await DemoDataSeeder.SeedAsync(app.Services))
+    {
+        app.Logger.LogInformation("Demo data added. Log in as {Email} with password {Password}.",
+            DemoDataSeeder.AliceEmail, DemoDataSeeder.Password);
+    }
+    else
+    {
+        app.Logger.LogInformation("Demo data is already there; nothing changed.");
+    }
+    return;
+}
 
 // Configure the HTTP request pipeline.
 // ExceptionMiddleware runs first so it catches errors from every later middleware.
