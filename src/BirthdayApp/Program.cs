@@ -46,6 +46,13 @@ builder.Services.AddSwaggerGen(options =>
 
     options.MapType<DateOnly>(() => new Microsoft.OpenApi.Models.OpenApiSchema { Type = "string", Format = "date" });
 
+    // Use C#'s nullable annotations: `string` is required and not nullable, `string?` is optional and nullable,
+    // so generated clients (any language) get exact types.
+    options.SupportNonNullableReferenceTypes();
+    options.NonNullableReferenceTypesAsRequired();
+    // ?query=&page= like the JSON bodies (binding ignores case, but generated clients copy the spec's names).
+    options.DescribeAllParametersInCamelCase();
+
     options.AddSecurityDefinition("Bearer", new()
     {
         Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
