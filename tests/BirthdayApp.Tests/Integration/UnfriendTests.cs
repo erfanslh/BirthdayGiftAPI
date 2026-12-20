@@ -53,7 +53,7 @@ namespace BirthdayApp.Tests.Integration
 
             var response = await _factory.CreateClientFor(_requester).DeleteAsync($"/api/friends/{_receiver.Id}");
 
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
             (await CountFriendshipsAsync()).Should().Be(0);
         }
 
@@ -64,7 +64,7 @@ namespace BirthdayApp.Tests.Integration
 
             var response = await _factory.CreateClientFor(_receiver).DeleteAsync($"/api/friends/{_requester.Id}");
 
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
             (await CountFriendshipsAsync()).Should().Be(0);
         }
 
@@ -97,7 +97,7 @@ namespace BirthdayApp.Tests.Integration
 
             var response = await _factory.CreateClientFor(_requester).DeleteAsync($"/api/friends/requests/{_receiver.Id}");
 
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
             (await CountFriendshipsAsync()).Should().Be(0);
         }
 

@@ -7,7 +7,7 @@ namespace BirthdayApp.AutoMapper
     public class AutoMapperProfile : Profile
     {
         /// <summary>
-        /// Key for the id of the user who is looking at a wish. Pass it when mapping to FriendWishDTO:
+        /// Key for the id of the user who is looking. Pass it when mapping to FriendWishDTO or FriendRequestDTO:
         /// <c>_mapper.Map&lt;FriendWishDTO&gt;(wish, opt =&gt; opt.Items[ViewerId] = userId)</c>.
         /// </summary>
         public const string ViewerId = nameof(ViewerId);
@@ -44,10 +44,19 @@ namespace BirthdayApp.AutoMapper
                 .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate))
                 .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null))
                 .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom(src => UpdatedAfterBooking(src)));
-            CreateMap<Friendship, FriendshipDTO>()
-                .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.FullName))
-                .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.FullName));
+            CreateMap<ApplicationUser, FriendDTO>();
+            // Requester and Receiver must be loaded; pass the viewer like for FriendWishDTO.
+            CreateMap<Friendship, FriendRequestDTO>()
+                .ForMember(dest => dest.RequestId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom((src, _, _, context) => OtherUser(src, context).Id))
+                .ForMember(dest => dest.FirstName, opt => opt.MapFrom((src, _, _, context) => OtherUser(src, context).FirstName))
+                .ForMember(dest => dest.LastName, opt => opt.MapFrom((src, _, _, context) => OtherUser(src, context).LastName))
+                .ForMember(dest => dest.SentAt, opt => opt.MapFrom(src => src.CreatedAt));
         }
+
+        // The side of the friendship that is not the viewer.
+        private static ApplicationUser OtherUser(Friendship friendship, ResolutionContext context) =>
+            friendship.RequesterId == (string)context.Items[ViewerId] ? friendship.Receiver : friendship.Requester;
 
         private static bool IsBookedBy(WishItem wish, ResolutionContext context) =>
             wish.BookedByUser != null && wish.BookedByUser == (string)context.Items[ViewerId];

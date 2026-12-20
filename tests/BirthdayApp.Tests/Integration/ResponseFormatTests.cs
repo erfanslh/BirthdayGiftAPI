@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
 using BirthdayApp.Model;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace BirthdayApp.Tests.Integration
 {
@@ -57,12 +60,34 @@ namespace BirthdayApp.Tests.Integration
             (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
         }
 
+        // No response carries an enum since B-FriendsDto, so check the API's JSON settings directly.
         [Fact]
-        public async Task Friendship_status_is_serialized_as_a_string()
+        public void Enums_are_serialized_as_strings()
         {
-            var (_, _, request) = await SendRequestAsync();
+            var options = _factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
 
-            request.GetProperty("status").GetString().Should().Be(nameof(FriendshipStatus.Pending));
+            JsonSerializer.Serialize(FriendshipStatus.Pending, options).Should().Be($"\"{nameof(FriendshipStatus.Pending)}\"");
+        }
+
+        [Fact]
+        public async Task Unfriending_returns_204()
+        {
+            var (requester, receiver, request) = await SendRequestAsync();
+            await receiver.PostAsync($"/api/friends/requests/{request.GetProperty("requestId").GetInt32()}/accept", null);
+
+            var response = await requester.DeleteAsync($"/api/friends/{request.GetProperty("userId").GetString()}");
+
+            await ShouldBeNoContentAsync(response);
+        }
+
+        [Fact]
+        public async Task Undoing_a_request_returns_204()
+        {
+            var (requester, _, request) = await SendRequestAsync();
+
+            var response = await requester.DeleteAsync($"/api/friends/requests/{request.GetProperty("userId").GetString()}");
+
+            await ShouldBeNoContentAsync(response);
         }
 
         [Fact]
@@ -70,7 +95,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var (_, receiver, request) = await SendRequestAsync();
 
-            var response = await receiver.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/accept", null);
+            var response = await receiver.PostAsync($"/api/friends/requests/{request.GetProperty("requestId").GetInt32()}/accept", null);
 
             await ShouldBeNoContentAsync(response);
         }
@@ -80,7 +105,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var (_, receiver, request) = await SendRequestAsync();
 
-            var response = await receiver.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/reject", null);
+            var response = await receiver.PostAsync($"/api/friends/requests/{request.GetProperty("requestId").GetInt32()}/reject", null);
 
             await ShouldBeNoContentAsync(response);
         }
@@ -90,7 +115,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var (requester, _, request) = await SendRequestAsync();
 
-            var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/accept", null);
+            var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("requestId").GetInt32()}/accept", null);
 
             await ShouldBeProblemDetailsAsync(response, HttpStatusCode.Forbidden);
         }
@@ -100,7 +125,7 @@ namespace BirthdayApp.Tests.Integration
         {
             var (requester, _, request) = await SendRequestAsync();
 
-            var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("id").GetInt32()}/reject", null);
+            var response = await requester.PostAsync($"/api/friends/requests/{request.GetProperty("requestId").GetInt32()}/reject", null);
 
             await ShouldBeProblemDetailsAsync(response, HttpStatusCode.Forbidden);
         }

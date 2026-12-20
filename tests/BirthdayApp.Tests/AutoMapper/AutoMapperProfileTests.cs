@@ -35,7 +35,8 @@ namespace BirthdayApp.Tests.AutoMapper
                 (typeof(WishItem), typeof(FriendWishDTO)),
                 (typeof(WishItem), typeof(MyBookingDTO)),
                 (typeof(WishItem), typeof(MyWishDTO)),
-                (typeof(Friendship), typeof(FriendshipDTO)),
+                (typeof(ApplicationUser), typeof(FriendDTO)),
+                (typeof(Friendship), typeof(FriendRequestDTO)),
             });
         }
 
@@ -75,13 +76,31 @@ namespace BirthdayApp.Tests.AutoMapper
         public void Friends_see_the_full_name()
         {
             var ann = new ApplicationUser { Id = "ann", FirstName = "Ann", LastName = "Lee" };
-            var bob = new ApplicationUser { Id = "bob", FirstName = "Bob", LastName = "Stone" };
             var mapper = _configuration.CreateMapper();
 
             mapper.Map<MyBookingDTO>(new WishItem { Title = "Book", OwnerId = ann.Id, Owner = ann }).OwnerName.Should().Be("Ann Lee");
-            var friendship = mapper.Map<FriendshipDTO>(new Friendship { Requester = ann, Receiver = bob });
-            friendship.RequesterName.Should().Be("Ann Lee");
-            friendship.ReceiverName.Should().Be("Bob Stone");
+        }
+
+        [Theory]
+        [InlineData("ann", "bob", "Bob", "Stone")]
+        [InlineData("bob", "ann", "Ann", "Lee")]
+        public void Friend_request_shows_the_other_user(string viewer, string otherId, string firstName, string lastName)
+        {
+            var ann = new ApplicationUser { Id = "ann", FirstName = "Ann", LastName = "Lee" };
+            var bob = new ApplicationUser { Id = "bob", FirstName = "Bob", LastName = "Stone" };
+            var sentAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+            var request = new Friendship
+            {
+                Id = 7, RequesterId = ann.Id, Requester = ann, ReceiverId = bob.Id, Receiver = bob, CreatedAt = sentAt
+            };
+
+            var dto = _configuration.CreateMapper().Map<FriendRequestDTO>(request, opt => opt.Items[AutoMapperProfile.ViewerId] = viewer);
+
+            dto.RequestId.Should().Be(7);
+            dto.UserId.Should().Be(otherId);
+            dto.FirstName.Should().Be(firstName);
+            dto.LastName.Should().Be(lastName);
+            dto.SentAt.Should().Be(sentAt);
         }
     }
 }
