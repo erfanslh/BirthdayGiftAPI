@@ -18,6 +18,8 @@ namespace BirthdayApp.Repository
         Task<IReadOnlyList<ApplicationUser>> GetFriendsOfUserAsync(string userId);
         // Pending requests the user sent or received, with both users loaded, newest first
         Task<IReadOnlyList<Friendship>> GetPendingRequestsAsync(string userId);
+        // Pending and Accepted friendships between the user and any of the other users, in either direction
+        Task<IReadOnlyList<Friendship>> GetPendingOrAcceptedWithAsync(string userId, IReadOnlyCollection<string> otherUserIds);
         // get a friendship by id
         Task<Friendship?> GetByIdAsync(int id);
         // the Accepted friendship between the two users, in either direction
