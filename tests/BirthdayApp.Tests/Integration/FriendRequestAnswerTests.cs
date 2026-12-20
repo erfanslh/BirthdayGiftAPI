@@ -37,7 +37,7 @@ namespace BirthdayApp.Tests.Integration
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
             return (requesterClient, _factory.CreateClientFor(receiver), _factory.CreateClientFor(stranger),
-                body.RootElement.GetProperty("id").GetInt32());
+                body.RootElement.GetProperty("requestId").GetInt32());
         }
 
         private async Task<FriendshipStatus> StatusOfAsync(int requestId)

@@ -66,7 +66,7 @@ namespace BirthdayApp.Tests.Integration
         }
 
         private async Task UnfriendAsync(HttpClient client, string friendId) =>
-            (await client.DeleteAsync($"/api/friends/{friendId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+            (await client.DeleteAsync($"/api/friends/{friendId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         [Fact]
         public async Task Unfriend_releases_bookings_in_both_directions()

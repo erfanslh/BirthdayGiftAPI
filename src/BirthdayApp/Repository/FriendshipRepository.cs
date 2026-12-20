@@ -34,21 +34,27 @@ namespace BirthdayApp.Repository
             return await _context.Friendships.FirstOrDefaultAsync(x => x.ReceiverId == receiverId && x.RequesterId == requesterId);
         }
 
-        public async Task<IEnumerable<Friendship>> GetFriendsOfUserAsync(string userId)
+        // Starts from the users, so each friend comes back once and the query never returns the caller.
+        public async Task<IReadOnlyList<ApplicationUser>> GetFriendsOfUserAsync(string userId)
         {
-            return await _context.Friendships.AsNoTracking()
-                .Include(x=> x.Requester)
-                .Include(x=> x.Receiver)
-                .Where(x => (x.RequesterId == userId || x.ReceiverId == userId) && (x.Status == FriendshipStatus.Accepted))
+            return await _context.Users.AsNoTracking()
+                .Where(u => u.Id != userId && _context.Friendships.Any(f =>
+                    f.Status == FriendshipStatus.Accepted &&
+                    ((f.RequesterId == userId && f.ReceiverId == u.Id) ||
+                     (f.ReceiverId == userId && f.RequesterId == u.Id))))
+                .OrderBy(u => u.FirstName)
+                .ThenBy(u => u.LastName)
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<Friendship>> GetPendingRequestsAsync(string userId)
+        public async Task<IReadOnlyList<Friendship>> GetPendingRequestsAsync(string userId)
         {
             return await _context.Friendships.AsNoTracking()
                 .Include(x => x.Receiver)
-                .Include(x=> x.Requester)
-                .Where(x => (x.RequesterId == userId || x.ReceiverId == userId) && (x.Status == FriendshipStatus.Pending))
+                .Include(x => x.Requester)
+                .Where(x => (x.RequesterId == userId || x.ReceiverId == userId) && x.Status == FriendshipStatus.Pending)
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.Id)
                 .ToListAsync();
         }
 

@@ -1,11 +1,13 @@
 using AutoMapper;
 using AwesomeAssertions;
+using BirthdayApp.AutoMapper;
 using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
 using BirthdayApp.Repository;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace BirthdayApp.Tests.Services
@@ -371,6 +373,56 @@ namespace BirthdayApp.Tests.Services
             await act.Should().ThrowExactlyAsync<ConflictException>();
             await _repository.DidNotReceive().AddAsync(Arg.Any<Friendship>());
             await _repository.DidNotReceive().SaveChangesAsync();
+        }
+
+        #endregion
+
+        #region Lists (real mapper)
+
+        private FriendshipService ServiceWithRealMapper() => new(_repository, _wishRepository,
+            new MapperConfiguration(cfg => cfg.AddProfile<AutoMapperProfile>(), NullLoggerFactory.Instance).CreateMapper(),
+            _userManager);
+
+        private static ApplicationUser User(string id) => new() { Id = id, FirstName = id, LastName = "Last" };
+
+        [Fact]
+        public async Task GetFriendsAsync_returns_the_friends_as_users()
+        {
+            _repository.GetFriendsOfUserAsync(RequesterId).Returns([User("ann"), User("bob")]);
+
+            var friends = await ServiceWithRealMapper().GetFriendsAsync(RequesterId);
+
+            friends.Select(f => f.Id).Should().Equal("ann", "bob");
+        }
+
+        [Fact]
+        public async Task GetPendingRequestsAsync_splits_incoming_and_outgoing_and_shows_the_other_user()
+        {
+            var me = User("me");
+            var ann = User("ann");
+            var bob = User("bob");
+            _repository.GetPendingRequestsAsync("me").Returns(
+            [
+                new Friendship { Id = 1, RequesterId = ann.Id, Requester = ann, ReceiverId = me.Id, Receiver = me },
+                new Friendship { Id = 2, RequesterId = me.Id, Requester = me, ReceiverId = bob.Id, Receiver = bob },
+            ]);
+
+            var requests = await ServiceWithRealMapper().GetPendingRequestsAsync("me");
+
+            requests.Incoming.Select(r => (r.RequestId, r.UserId)).Should().Equal((1, "ann"));
+            requests.Outgoing.Select(r => (r.RequestId, r.UserId)).Should().Equal((2, "bob"));
+        }
+
+        [Fact]
+        public async Task SendRequestAsync_returns_the_receiver_as_the_other_user()
+        {
+            _userManager.FindByIdAsync(ReceiverId).Returns(new ApplicationUser { Id = ReceiverId, FirstName = "Ann", LastName = "Lee" });
+
+            var sent = await ServiceWithRealMapper().SendRequestAsync(RequesterId, ReceiverId);
+
+            sent.UserId.Should().Be(ReceiverId);
+            sent.FirstName.Should().Be("Ann");
+            sent.LastName.Should().Be("Lee");
         }
 
         #endregion

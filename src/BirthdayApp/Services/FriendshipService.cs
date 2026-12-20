@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using BirthdayApp.AutoMapper;
 using BirthdayApp.DTO;
 using BirthdayApp.Exceptions;
 using BirthdayApp.Model;
@@ -64,37 +65,34 @@ namespace BirthdayApp.Services
             await _repository.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<FriendshipDTO>> GetFriendAsync(string userId)
+        public async Task<IReadOnlyList<FriendDTO>> GetFriendsAsync(string userId)
         {
-            var findFriendship = await _repository.GetFriendsOfUserAsync(userId);
-            if (findFriendship is null)
-            {
-                throw new NotFoundException($"User with id: {userId} could not found");
-            }
-            return _mapper.Map<IEnumerable<FriendshipDTO>>(findFriendship);
-             
+            var friends = await _repository.GetFriendsOfUserAsync(userId);
+            return _mapper.Map<List<FriendDTO>>(friends);
         }
 
-        public async Task<IEnumerable<FriendshipDTO>> GetPendingResultAsync(string userId)
+        public async Task<FriendRequestsDTO> GetPendingRequestsAsync(string userId)
         {
-            var findFriendship = await _repository.GetPendingRequestsAsync(userId);
-            if (findFriendship is null)
+            var requests = await _repository.GetPendingRequestsAsync(userId);
+            return new FriendRequestsDTO
             {
-                throw new NotFoundException($"User with id: {userId} could not found");
-            }
-            return _mapper.Map<IEnumerable<FriendshipDTO>>(findFriendship);
+                Incoming = MapRequests(requests.Where(r => r.ReceiverId == userId), userId),
+                Outgoing = MapRequests(requests.Where(r => r.RequesterId == userId), userId)
+            };
         }
 
-        public async Task<FriendshipDTO> SendRequestAsync(string requesterId, string receiverId)
+        // Each item shows the other user, so the mapper needs to know who is looking.
+        private List<FriendRequestDTO> MapRequests(IEnumerable<Friendship> requests, string viewerId) =>
+            _mapper.Map<List<FriendRequestDTO>>(requests, opt => opt.Items[AutoMapperProfile.ViewerId] = viewerId);
+
+        public async Task<FriendRequestDTO> SendRequestAsync(string requesterId, string receiverId)
         {
             if (requesterId == receiverId)
             {
                 throw new BadRequestException("You can not send a friend request to yourself.");
             }
-            if (await _userManager.FindByIdAsync(receiverId) is null)
-            {
-                throw new NotFoundException("The user you want to add was not found.");
-            }
+            var receiver = await _userManager.FindByIdAsync(receiverId)
+                ?? throw new NotFoundException("The user you want to add was not found.");
             if (await _repository.ExistsActiveBetweenAsync(requesterId, receiverId))
             {
                 throw new ConflictException("A friend request or friendship with this user already exists.");
@@ -109,10 +107,13 @@ namespace BirthdayApp.Services
 
             await _repository.AddAsync(newFriendship);
             await _repository.SaveChangesAsync();
-            return _mapper.Map<FriendshipDTO>(newFriendship);
+
+            // The receiver was loaded above; it is the "other user" of the response.
+            newFriendship.Receiver = receiver;
+            return _mapper.Map<FriendRequestDTO>(newFriendship, opt => opt.Items[AutoMapperProfile.ViewerId] = requesterId);
         }
 
-        public async Task<FriendshipDTO> UndoRequestAsync(string requesterId, string receiverId)
+        public async Task UndoRequestAsync(string requesterId, string receiverId)
         {
             var checkFriendship = await _repository.GetFriendshipAsync(requesterId, receiverId);
             if (checkFriendship is null)
@@ -126,7 +127,6 @@ namespace BirthdayApp.Services
 
             await _repository.Remove(checkFriendship.Id);
             await _repository.SaveChangesAsync();
-            return _mapper.Map<FriendshipDTO>(checkFriendship);
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ namespace BirthdayApp.Services
         /// The bookings between the two are released in the same transaction, so a former friend
         /// never keeps holding a gift. The response does not depend on whether anything was booked.
         /// </summary>
-        public async Task<FriendshipDTO> UnfriendAsync(string userId, string friendId)
+        public async Task UnfriendAsync(string userId, string friendId)
         {
             var friendship = await _repository.AcceptedFriendshipAsync(userId, friendId);
             if (friendship is null)
@@ -147,8 +147,6 @@ namespace BirthdayApp.Services
             await _repository.SaveChangesAsync();
             await _wishRepository.ReleaseBookingsBetweenAsync(userId, friendId);
             await transaction.CommitAsync();
-
-            return _mapper.Map<FriendshipDTO>(friendship);
         }
     }
 }

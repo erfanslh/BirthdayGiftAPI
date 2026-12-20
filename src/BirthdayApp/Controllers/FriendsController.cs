@@ -64,8 +64,8 @@ namespace BirthdayApp.Controllers
             {
                 return Unauthorized();
             }
-            var result = await _service.UnfriendAsync(requesterId, friendId);
-            return Ok(result);
+            await _service.UnfriendAsync(requesterId, friendId);
+            return NoContent();
         }
         [HttpDelete("requests/{receiverId}")]
         public async Task<IActionResult> UndoRequest(string receiverId)
@@ -75,8 +75,8 @@ namespace BirthdayApp.Controllers
             {
                 return Unauthorized();
             }
-            var result = await _service.UndoRequestAsync(requesterId, receiverId);
-            return Ok(result);
+            await _service.UndoRequestAsync(requesterId, receiverId);
+            return NoContent();
         }
 
         [HttpGet]
@@ -88,8 +88,7 @@ namespace BirthdayApp.Controllers
                 return Unauthorized();
             }
 
-            var friendList = await _service.GetFriendAsync(user);
-            return Ok(friendList);
+            return Ok(await _service.GetFriendsAsync(user));
         }
         
         [HttpGet("requests")]
@@ -101,8 +100,7 @@ namespace BirthdayApp.Controllers
                 return Unauthorized();
             }
 
-            var getPendings = await _service.GetPendingResultAsync(user);
-            return Ok(getPendings);
+            return Ok(await _service.GetPendingRequestsAsync(user));
         }
     }
 }

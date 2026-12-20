@@ -14,10 +14,10 @@ namespace BirthdayApp.Repository
         Task<bool> IsFriendAsync(string userId, string otherUserId);
         // true when a Pending, Accepted or Blocked friendship exists between the two users, in either direction
         Task<bool> ExistsActiveBetweenAsync(string userId, string otherUserId);
-        // get all friends of a user
-        Task<IEnumerable<Friendship>> GetFriendsOfUserAsync(string userId);
-        // get all pending requests of a user
-        Task<IEnumerable<Friendship>> GetPendingRequestsAsync(string userId);
+        // the other users of the user's Accepted friendships (either direction), sorted by first name, then last name
+        Task<IReadOnlyList<ApplicationUser>> GetFriendsOfUserAsync(string userId);
+        // Pending requests the user sent or received, with both users loaded, newest first
+        Task<IReadOnlyList<Friendship>> GetPendingRequestsAsync(string userId);
         // get a friendship by id
         Task<Friendship?> GetByIdAsync(int id);
         // the Accepted friendship between the two users, in either direction
