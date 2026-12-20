@@ -41,6 +41,9 @@ namespace BirthdayApp.Tests.Integration
             "DELETE api/friends/requests/{receiverId}",
             "POST api/friends/requests/{id}/accept",
             "POST api/friends/requests/{id}/reject",
+
+            "GET health",
+            "HEAD health",
         ];
 
         private readonly BirthdayApiFactory _factory;

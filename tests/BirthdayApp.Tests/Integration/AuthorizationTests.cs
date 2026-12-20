@@ -21,6 +21,8 @@ namespace BirthdayApp.Tests.Integration
             "POST api/auth/verify",
             "POST api/auth/resend",
             "POST api/auth/google",
+            "GET health",
+            "HEAD health",
         ];
 
         private readonly PostgresFixture _database;

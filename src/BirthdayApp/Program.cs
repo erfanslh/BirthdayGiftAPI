@@ -90,6 +90,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+// Health: asks PostgreSQL "can I connect?" (Database.CanConnectAsync) on every GET /health.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<ApplicationDbContext>();
+
 //Friendship  -  Repository and Service
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();
@@ -316,6 +320,12 @@ app.UseAuthentication();
 app.UseRateLimiter();
 
 app.UseAuthorization();
+
+// For Docker, load balancers and monitors: 200 "Healthy" or 503 "Unhealthy".
+// Public, GET/HEAD only, and the body is just that one word: no error details on a public URL.
+app.MapHealthChecks("/health")
+    .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
+    .AllowAnonymous();
 
 app.MapControllers();
 app.Run();
