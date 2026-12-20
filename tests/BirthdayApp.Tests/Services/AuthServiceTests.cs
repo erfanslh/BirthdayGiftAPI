@@ -36,10 +36,10 @@ namespace BirthdayApp.Tests.Services
 
         private static RegisterDTO CreateRegisterDto() => new()
         {
-            Name = "New User",
+            FirstName = "New",
+            LastName = "User",
             Email = "new@example.test",
-            Password = Password,
-            BirthDate = new DateOnly(1990, 1, 1)
+            Password = Password
         };
 
         private static LoginDTO CreateLoginDto() => new() { Email = "user@example.test", Password = Password };

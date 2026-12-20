@@ -28,6 +28,8 @@ namespace BirthdayApp.Tests.AutoMapper
             maps.Should().BeEquivalentTo(new[]
             {
                 (typeof(RegisterDTO), typeof(ApplicationUser)),
+                (typeof(UpdateProfileDTO), typeof(ApplicationUser)),
+                (typeof(ApplicationUser), typeof(MeDTO)),
                 (typeof(AddWishItemDTO), typeof(WishItem)),
                 (typeof(UpdateWishItemDTO), typeof(WishItem)),
                 (typeof(WishItem), typeof(FriendWishDTO)),
@@ -67,6 +69,19 @@ namespace BirthdayApp.Tests.AutoMapper
             var wish = _configuration.CreateMapper().Map<WishItem>(new AddWishItemDTO { Title = "Book", Link = "" });
 
             wish.Link.Should().BeNull();
+        }
+
+        [Fact]
+        public void Friends_see_the_full_name()
+        {
+            var ann = new ApplicationUser { Id = "ann", FirstName = "Ann", LastName = "Lee" };
+            var bob = new ApplicationUser { Id = "bob", FirstName = "Bob", LastName = "Stone" };
+            var mapper = _configuration.CreateMapper();
+
+            mapper.Map<MyBookingDTO>(new WishItem { Title = "Book", OwnerId = ann.Id, Owner = ann }).OwnerName.Should().Be("Ann Lee");
+            var friendship = mapper.Map<FriendshipDTO>(new Friendship { Requester = ann, Receiver = bob });
+            friendship.RequesterName.Should().Be("Ann Lee");
+            friendship.ReceiverName.Should().Be("Bob Stone");
         }
     }
 }

@@ -65,7 +65,7 @@ namespace BirthdayApp.Tests.Integration
             {
                 UserName = email,
                 Email = email,
-                Name = name,
+                FirstName = name,
                 BirthDate = new DateOnly(1990, 1, 1),
                 EmailConfirmed = true
             };

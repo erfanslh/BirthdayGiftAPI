@@ -35,7 +35,7 @@ namespace BirthdayApp.Tests.Integration
         public async Task DisposeAsync() => await _factory.DisposeAsync();
 
         private string GoogleToken(string email = Email, bool emailVerified = true, string subject = GoogleId) =>
-            _factory.Google.Issue(new GoogleUser(subject, email, emailVerified, "Google User"));
+            _factory.Google.Issue(new GoogleUser(subject, email, emailVerified, "Ann", "Lee"));
 
         private Task<HttpResponseMessage> SignInAsync(string idToken) =>
             _factory.CreateClient().PostAsJsonAsync("/api/auth/google", new { idToken });
@@ -75,8 +75,24 @@ namespace BirthdayApp.Tests.Integration
             user.EmailConfirmed.Should().BeTrue();
             user.PasswordHash.Should().BeNull();
             user.BirthDate.Should().BeNull();
-            user.Name.Should().Be("Google User");
+            user.FirstName.Should().Be("Ann");
+            user.LastName.Should().Be("Lee");
             (await FindByGoogleIdAsync())!.Id.Should().Be(user.Id);
+        }
+
+        // Some Google accounts have no given or family name. The email is NOT used as a name (friends would see it);
+        // the names stay empty and the profile is incomplete until the user fills them in.
+        [Fact]
+        public async Task A_google_account_without_names_gets_empty_names_not_the_email()
+        {
+            var token = _factory.Google.Issue(new GoogleUser(GoogleId, Email, true, null, null));
+
+            (await SignInAsync(token)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+            var user = (await FindUserAsync())!;
+            user.FirstName.Should().BeEmpty();
+            user.LastName.Should().BeEmpty();
+            user.ProfileComplete.Should().BeFalse();
         }
 
         [Fact]
@@ -120,7 +136,7 @@ namespace BirthdayApp.Tests.Integration
             {
                 UserName = Email,
                 Email = Email,
-                Name = "Someone",
+                FirstName = "Someone",
                 BirthDate = new DateOnly(1990, 1, 1)
             }, Password));
 
@@ -174,7 +190,7 @@ namespace BirthdayApp.Tests.Integration
         {
             await WithUserManagerAsync(async users =>
             {
-                var unconfirmed = new ApplicationUser { UserName = Email, Email = Email, Name = "Someone" };
+                var unconfirmed = new ApplicationUser { UserName = Email, Email = Email, FirstName = "Someone" };
                 await users.CreateAsync(unconfirmed, Password);
                 return await users.SetLockoutEndDateAsync(unconfirmed, DateTimeOffset.UtcNow.AddMinutes(15));
             });

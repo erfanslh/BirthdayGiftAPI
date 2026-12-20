@@ -17,6 +17,7 @@ namespace BirthdayApp.Tests.Repository
         private const string InitialCreate = "20261217020938_InitialCreate";
         private const string BeforeEmailCodes = "20261218234059_AddWishItemBookedAtUpdatedAt";
         private const string BeforeOptionalBirthDate = "20261219113327_AddEmailVerificationCodes";
+        private const string MakeBirthDateOptional = "20261219175808_MakeBirthDateOptional";
 
         private readonly PostgresFixture _database;
         private readonly string _databaseName = $"migration_{Guid.NewGuid():N}";
@@ -127,7 +128,7 @@ namespace BirthdayApp.Tests.Repository
                 await db.Database.ExecuteSqlRawAsync(
                     """
                     INSERT INTO "AspNetUsers"
-                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                        ("Id", "FirstName", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
                          "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
                     VALUES ('owner', 'Owner', DATE '1990-01-01', false, false, false, false, 0);
 
@@ -185,7 +186,8 @@ namespace BirthdayApp.Tests.Repository
 
             await using (var db = CreateDbContext())
             {
-                await db.Database.MigrateAsync();
+                // Stops at this migration: later ones rename "Name", which the insert below still uses.
+                await db.GetService<IMigrator>().MigrateAsync(MakeBirthDateOptional);
 
                 // A Google user has no birthday at first.
                 await db.Database.ExecuteSqlRawAsync(
@@ -200,6 +202,53 @@ namespace BirthdayApp.Tests.Repository
             (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'old-user' AND "BirthDate" = DATE '1990-01-01'"""))
                 .Should().Be(1);
             (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'google-user' AND "BirthDate" IS NULL"""))
+                .Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Splitting_the_name_keeps_it_as_first_name_with_an_empty_last_name()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.GetService<IMigrator>().MigrateAsync(MakeBirthDateOptional);
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "Name", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('old-user', 'Ann Lee', DATE '1990-01-01', true, false, false, false, 0);
+                    """);
+            }
+
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'old-user' AND "FirstName" = 'Ann Lee' AND "LastName" = ''"""))
+                .Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Rolling_back_the_name_split_joins_both_names_back_into_name()
+        {
+            await using (var db = CreateDbContext())
+            {
+                await db.Database.MigrateAsync();
+
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT INTO "AspNetUsers"
+                        ("Id", "FirstName", "LastName", "BirthDate", "EmailConfirmed", "PhoneNumberConfirmed",
+                         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ('new-user', 'Ann', 'Lee', DATE '1990-01-01', true, false, false, false, 0);
+                    """);
+
+                await db.GetService<IMigrator>().MigrateAsync(MakeBirthDateOptional);
+            }
+
+            (await CountAsync("""SELECT COUNT(*) FROM "AspNetUsers" WHERE "Id" = 'new-user' AND "Name" = 'Ann Lee'"""))
                 .Should().Be(1);
         }
     }

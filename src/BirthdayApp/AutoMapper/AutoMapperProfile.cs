@@ -19,6 +19,7 @@ namespace BirthdayApp.AutoMapper
             CreateMap<RegisterDTO, ApplicationUser>(MemberList.Source)
                 .ForMember(m => m.UserName, opt => opt.MapFrom(src => src.Email))
                 .ForSourceMember(src => src.Password, opt => opt.DoNotValidate());
+            CreateMap<UpdateProfileDTO, ApplicationUser>(MemberList.Source);
             // An empty link is stored as null, so "no link" has only one shape.
             // Booking fields are not in the request DTOs, so mapping can never change them.
             CreateMap<AddWishItemDTO, WishItem>(MemberList.Source)
@@ -35,16 +36,17 @@ namespace BirthdayApp.AutoMapper
                 .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom((src, _, _, context) =>
                     IsBookedBy(src, context) && UpdatedAfterBooking(src)));
             CreateMap<WishItem, MyWishDTO>();
+            CreateMap<ApplicationUser, MeDTO>();
             // Owner must be loaded (Include) before mapping.
             CreateMap<WishItem, MyBookingDTO>()
                 .ForMember(dest => dest.WishId, opt => opt.MapFrom(src => src.Id))
-                .ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner!.Name))
+                .ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner!.FullName))
                 .ForMember(dest => dest.OwnerBirthDate, opt => opt.MapFrom(src => src.Owner!.BirthDate))
                 .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null))
                 .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom(src => UpdatedAfterBooking(src)));
             CreateMap<Friendship, FriendshipDTO>()
-                .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.Name))
-                .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.Name));
+                .ForMember(dest => dest.RequesterName, option => option.MapFrom(x => x.Requester.FullName))
+                .ForMember(dest => dest.ReceiverName, option => option.MapFrom(x => x.Receiver.FullName));
         }
 
         private static bool IsBookedBy(WishItem wish, ResolutionContext context) =>

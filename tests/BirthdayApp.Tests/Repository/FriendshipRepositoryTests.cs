@@ -40,7 +40,7 @@ namespace BirthdayApp.Tests.Repository
         {
             UserName = email,
             Email = email,
-            Name = email,
+            FirstName = email,
             BirthDate = new DateOnly(1990, 1, 1)
         };
 

@@ -45,7 +45,8 @@ namespace BirthdayApp.Repository
                 .IgnoreQueryFilters()
                 .Include(w => w.Owner)
                 .Where(w => w.BookedByUser == userId)
-                .OrderBy(w => w.Owner!.Name)
+                .OrderBy(w => w.Owner!.FirstName)
+                .ThenBy(w => w.Owner!.LastName)
                 .ThenBy(w => w.Title)
                 .ToListAsync();
         }

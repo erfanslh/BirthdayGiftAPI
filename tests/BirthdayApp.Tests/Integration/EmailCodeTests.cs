@@ -37,7 +37,7 @@ namespace BirthdayApp.Tests.Integration
 
         private Task<HttpResponseMessage> RegisterAsync(string email = Email, string password = Password) =>
             _factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-                new { name = "New User", email, password, birthDate = "1990-01-01" });
+                new { firstName = "New", lastName = "User", email, password });
 
         private Task<HttpResponseMessage> VerifyAsync(string code, string email = Email, string password = Password) =>
             _factory.CreateClient().PostAsJsonAsync("/api/auth/verify", new { email, password, code });

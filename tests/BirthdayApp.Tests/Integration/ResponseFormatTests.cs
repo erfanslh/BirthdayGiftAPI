@@ -112,10 +112,10 @@ namespace BirthdayApp.Tests.Integration
 
             var response = await client.PostAsJsonAsync("/api/auth/register", new
             {
-                name = "New User",
+                firstName = "New",
+                lastName = "User",
                 email = "new@example.test",
-                password = "Test!Pass123",
-                birthDate = "1990-01-01"
+                password = "Test!Pass123"
             });
 
             await ShouldBeNoContentAsync(response);

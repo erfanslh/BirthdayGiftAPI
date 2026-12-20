@@ -24,13 +24,13 @@ namespace BirthdayApp.Tests.Integration
 
         public async Task DisposeAsync() => await _factory.DisposeAsync();
 
-        private Task<HttpResponseMessage> RegisterAsync(string email, string password = ValidPassword, string birthDate = "1990-01-01") =>
+        private Task<HttpResponseMessage> RegisterAsync(string email, string password = ValidPassword, string lastName = "User") =>
             _factory.CreateClient().PostAsJsonAsync("/api/auth/register", new
             {
-                name = "New User",
+                firstName = "New",
+                lastName,
                 email,
-                password,
-                birthDate
+                password
             });
 
         private async Task<int> CountUsersAsync(string email)
@@ -97,15 +97,25 @@ namespace BirthdayApp.Tests.Integration
         }
 
         [Fact]
-        public async Task Birth_date_in_the_future_returns_400()
+        public async Task Registration_saves_first_and_last_name_and_no_birth_date()
         {
-            var tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1).ToString("yyyy-MM-dd");
+            (await RegisterAsync("names@example.test")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-            var response = await RegisterAsync("future@example.test", birthDate: tomorrow);
+            await using var db = _database.CreateDbContext();
+            var user = await db.Users.SingleAsync(u => u.Email == "names@example.test");
+            user.FirstName.Should().Be("New");
+            user.LastName.Should().Be("User");
+            user.BirthDate.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task Missing_last_name_returns_400()
+        {
+            var response = await RegisterAsync("nolast@example.test", lastName: "");
 
             var errors = await ShouldBeValidationProblemAsync(response);
-            errors.TryGetProperty("BirthDate", out _).Should().BeTrue();
-            (await CountUsersAsync("future@example.test")).Should().Be(0);
+            errors.TryGetProperty("LastName", out _).Should().BeTrue();
+            (await CountUsersAsync("nolast@example.test")).Should().Be(0);
         }
     }
 }

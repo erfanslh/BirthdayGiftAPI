@@ -23,14 +23,8 @@ namespace BirthdayApp.FluentValidation
                 .Must(p => p.Any(c => c is >= '0' and <= '9')).WithMessage("Password must contain a digit (0-9)")
                 .Must(p => p.Any(c => !char.IsAsciiLetterOrDigit(c))).WithMessage("Password must contain a symbol (e.g. ! @ # $)");
 
-            RuleFor(x => x.BirthDate)
-                .GreaterThanOrEqualTo(new DateOnly(1900, 1, 1)).WithMessage("Birth date must not be before 1900")
-                .Must(d => d <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Birth date must not be in the future");
-
-
-            RuleFor(x => x.Name)
-                .NotEmpty().WithMessage("Please enter your Name")
-                .MaximumLength(30).WithMessage("Name must not exceed 30 characters");
+            RuleFor(x => x.FirstName).FirstName();
+            RuleFor(x => x.LastName).LastName();
         }
     }
 }

@@ -54,14 +54,14 @@ namespace BirthdayApp.Services
                 await transaction.CommitAsync();
             }
 
-            await SendAsync(user, EmailTemplates.Simple("Your Birthday App code", user.Name,
+            await SendAsync(user, EmailTemplates.Simple("Your Birthday App code", user.FirstName,
                 $"Your verification code is {code}.",
                 $"It expires in {Lifetime.TotalMinutes} minutes. If you didn't sign up, you can ignore this email."));
         }
 
         public Task SendAccountExistsAsync(ApplicationUser user)
         {
-            return SendAsync(user, EmailTemplates.Simple("You already have an account", user.Name,
+            return SendAsync(user, EmailTemplates.Simple("You already have an account", user.FirstName,
                 "Someone (hopefully you) tried to sign up with this email address, but it already has an account.",
                 "Log in with your password instead. If this wasn't you, you can ignore this email."));
         }
@@ -85,7 +85,7 @@ namespace BirthdayApp.Services
         {
             try
             {
-                await _emailSender.SendAsync(user.Email!, user.Name, content);
+                await _emailSender.SendAsync(user.Email!, user.FullName, content);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
