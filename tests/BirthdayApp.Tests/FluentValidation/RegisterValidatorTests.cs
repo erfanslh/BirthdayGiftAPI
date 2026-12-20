@@ -1,5 +1,6 @@
 using BirthdayApp.DTO;
 using BirthdayApp.FluentValidation;
+using AwesomeAssertions;
 using FluentValidation.TestHelper;
 
 namespace BirthdayApp.Tests.FluentValidation
@@ -10,10 +11,10 @@ namespace BirthdayApp.Tests.FluentValidation
 
         private static RegisterDTO ValidDto() => new()
         {
-            Name = "Alice",
+            FirstName = "Alice",
+            LastName = "Smith",
             Email = "alice@example.com",
-            Password = "Password1!",
-            BirthDate = new DateOnly(1990, 5, 17)
+            Password = "Password1!"
         };
 
         [Fact]
@@ -76,70 +77,56 @@ namespace BirthdayApp.Tests.FluentValidation
             result.ShouldHaveValidationErrorFor(x => x.Password);
         }
 
-        [Fact]
-        public void Birth_date_in_the_future_has_error()
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Empty_first_name_has_error(string firstName)
         {
             var dto = ValidDto();
-            dto.BirthDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+            dto.FirstName = firstName;
 
-            var result = _validator.TestValidate(dto);
+            _validator.TestValidate(dto).ShouldHaveValidationErrorFor(x => x.FirstName);
+        }
 
-            result.ShouldHaveValidationErrorFor(x => x.BirthDate);
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Empty_last_name_has_error(string lastName)
+        {
+            var dto = ValidDto();
+            dto.LastName = lastName;
+
+            _validator.TestValidate(dto).ShouldHaveValidationErrorFor(x => x.LastName);
         }
 
         [Fact]
-        public void Birth_date_before_1900_has_error()
+        public void Names_longer_than_30_characters_have_errors()
         {
             var dto = ValidDto();
-            dto.BirthDate = new DateOnly(1899, 12, 31);
+            dto.FirstName = new string('a', 31);
+            dto.LastName = new string('b', 31);
 
             var result = _validator.TestValidate(dto);
 
-            result.ShouldHaveValidationErrorFor(x => x.BirthDate);
+            result.ShouldHaveValidationErrorFor(x => x.FirstName);
+            result.ShouldHaveValidationErrorFor(x => x.LastName);
         }
 
         [Fact]
-        public void Birth_date_today_is_valid()
+        public void Names_with_exactly_30_characters_are_valid()
         {
             var dto = ValidDto();
-            dto.BirthDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            dto.FirstName = new string('a', 30);
+            dto.LastName = new string('b', 30);
 
-            var result = _validator.TestValidate(dto);
-
-            result.ShouldNotHaveValidationErrorFor(x => x.BirthDate);
+            _validator.TestValidate(dto).ShouldNotHaveAnyValidationErrors();
         }
 
+        // The birthday is asked later, on the profile; register doesn't have the field at all.
         [Fact]
-        public void Empty_name_has_error()
+        public void Register_has_no_birth_date()
         {
-            var dto = ValidDto();
-            dto.Name = "";
-
-            var result = _validator.TestValidate(dto);
-
-            result.ShouldHaveValidationErrorFor(x => x.Name);
-        }
-
-        [Fact]
-        public void Name_longer_than_30_characters_has_error()
-        {
-            var dto = ValidDto();
-            dto.Name = new string('a', 31);
-
-            var result = _validator.TestValidate(dto);
-
-            result.ShouldHaveValidationErrorFor(x => x.Name);
-        }
-
-        [Fact]
-        public void Name_with_exactly_30_characters_is_valid()
-        {
-            var dto = ValidDto();
-            dto.Name = new string('a', 30);
-
-            var result = _validator.TestValidate(dto);
-
-            result.ShouldNotHaveValidationErrorFor(x => x.Name);
+            typeof(RegisterDTO).GetProperty("BirthDate").Should().BeNull();
         }
     }
 }

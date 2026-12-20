@@ -16,7 +16,7 @@ namespace BirthdayApp.Tests.Services
         private readonly IEmailSender _emailSender = Substitute.For<IEmailSender>();
         private readonly PasswordHasher<ApplicationUser> _hasher = new();
         private readonly VerificationCodeService _service;
-        private readonly ApplicationUser _user = new() { Id = "user-1", Email = "ann@example.test", Name = "Ann" };
+        private readonly ApplicationUser _user = new() { Id = "user-1", Email = "ann@example.test", FirstName = "Ann" };
 
         private EmailVerificationCode? _added;
         private EmailContent? _sent;

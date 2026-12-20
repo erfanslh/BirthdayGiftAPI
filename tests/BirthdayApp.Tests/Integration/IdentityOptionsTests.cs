@@ -58,7 +58,7 @@ namespace BirthdayApp.Tests.Integration
             {
                 UserName = "google-user",
                 Email = "taken@example.test",
-                Name = "Other",
+                FirstName = "Other",
                 BirthDate = new DateOnly(1990, 1, 1)
             }, "Test!Pass123");
 

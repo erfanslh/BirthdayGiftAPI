@@ -37,7 +37,7 @@ namespace BirthdayApp.Tests.Repository
                 {
                     UserName = "reset@example.test",
                     Email = "reset@example.test",
-                    Name = "Reset",
+                    FirstName = "Reset",
                     BirthDate = new DateOnly(1990, 1, 1)
                 });
                 await db.SaveChangesAsync();

@@ -40,7 +40,7 @@ namespace BirthdayApp.Tests.Repository
         {
             UserName = email,
             Email = email,
-            Name = name,
+            FirstName = name,
             BirthDate = new DateOnly(1990, 1, 1)
         };
 
@@ -52,7 +52,7 @@ namespace BirthdayApp.Tests.Repository
             var result = (await new WishItemRepository(db).GetBookedByUserAsync(_booker.Id)).ToList();
 
             result.Should().ContainSingle().Which.Title.Should().Be("Mine");
-            result[0].Owner!.Name.Should().Be("Owner");
+            result[0].Owner!.FirstName.Should().Be("Owner");
         }
 
         [Fact]

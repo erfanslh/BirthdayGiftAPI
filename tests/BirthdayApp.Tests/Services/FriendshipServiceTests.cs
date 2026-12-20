@@ -31,7 +31,7 @@ namespace BirthdayApp.Tests.Services
         }
 
         private void ReceiverExists() =>
-            _userManager.FindByIdAsync(ReceiverId).Returns(new ApplicationUser { Id = ReceiverId, Name = "Receiver" });
+            _userManager.FindByIdAsync(ReceiverId).Returns(new ApplicationUser { Id = ReceiverId, FirstName = "Receiver" });
 
         private static Friendship CreateFriendship(FriendshipStatus status) => new()
         {
@@ -339,7 +339,7 @@ namespace BirthdayApp.Tests.Services
         [Fact]
         public async Task SendRequestAsync_to_yourself_is_refused()
         {
-            _userManager.FindByIdAsync(RequesterId).Returns(new ApplicationUser { Id = RequesterId, Name = "Me" });
+            _userManager.FindByIdAsync(RequesterId).Returns(new ApplicationUser { Id = RequesterId, FirstName = "Me" });
 
             var act = () => _service.SendRequestAsync(RequesterId, RequesterId);
 

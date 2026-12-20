@@ -214,7 +214,7 @@ namespace BirthdayApp.Tests.Services
         public async Task GetMyBookingsAsync_maps_the_wish_and_its_owner()
         {
             var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
-            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia", BirthDate = new DateOnly(1990, 5, 17) };
+            wish.Owner = new ApplicationUser { Id = OwnerId, FirstName = "Olivia", BirthDate = new DateOnly(1990, 5, 17) };
             _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
 
             var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();
@@ -234,7 +234,7 @@ namespace BirthdayApp.Tests.Services
             var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
             wish.BookedAt = DateTime.UtcNow.AddHours(-1);
             wish.UpdatedAt = DateTime.UtcNow;
-            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia" };
+            wish.Owner = new ApplicationUser { Id = OwnerId, FirstName = "Olivia" };
             _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
 
             var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();
@@ -247,7 +247,7 @@ namespace BirthdayApp.Tests.Services
         {
             var wish = CreateWish(isBooked: true, bookedByUser: FriendId);
             wish.DeletedAt = DateTime.UtcNow;
-            wish.Owner = new ApplicationUser { Id = OwnerId, Name = "Olivia" };
+            wish.Owner = new ApplicationUser { Id = OwnerId, FirstName = "Olivia" };
             _wishRepository.GetBookedByUserAsync(FriendId).Returns(new List<WishItem> { wish });
 
             var result = (await CreateServiceWithRealMapper().GetMyBookingsAsync(FriendId)).Single();

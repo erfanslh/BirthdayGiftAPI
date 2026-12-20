@@ -169,7 +169,8 @@ namespace BirthdayApp.Services
         }
 
         /// <summary>
-        /// Links Google to the account with the same email, or creates a new account (confirmed, no password, no birthday).
+        /// Links Google to the account with the same email, or creates a new account (confirmed, no password, no birthday,
+        /// names from Google).
         /// An unconfirmed account's password was never proven by anyone, so it is removed: only the Google owner gets in.
         /// </summary>
         private async Task<ApplicationUser> LinkGoogleAsync(ApplicationUser? user, GoogleUser google)
@@ -180,7 +181,9 @@ namespace BirthdayApp.Services
                 {
                     UserName = google.Email,
                     Email = google.Email,
-                    Name = google.Name ?? google.Email,
+                    // Missing names stay empty (never the email, friends would see it); the profile asks for them.
+                    FirstName = google.GivenName ?? string.Empty,
+                    LastName = google.FamilyName ?? string.Empty,
                     EmailConfirmed = true
                 };
                 ThrowIfFailed(await _userManager.CreateAsync(user));

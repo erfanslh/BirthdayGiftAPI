@@ -35,7 +35,7 @@ namespace BirthdayApp.Services
                 {
                     return null;
                 }
-                return new GoogleUser(payload.Subject, payload.Email, payload.EmailVerified, payload.Name);
+                return new GoogleUser(payload.Subject, payload.Email, payload.EmailVerified, payload.GivenName, payload.FamilyName);
             }
             // A bad token can fail as any of these (bad claims, empty, not Base64, not JSON). Network errors
             // reaching Google are NOT caught: Google being down is a 500, not "your token is invalid".
