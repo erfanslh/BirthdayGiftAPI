@@ -39,6 +39,7 @@ Run from the repository root:
 docker compose up -d                                              # start PostgreSQL + Mailpit (needs .env, copy from .env.example)
 dotnet build                                                      # builds BirthdayApp.sln
 dotnet run --project src/BirthdayApp                              # Swagger at /swagger
+dotnet run --project src/BirthdayApp -- seed                      # Development only: add demo users (see Seed/DemoDataSeeder.cs), then exit
 dotnet test                                                       # runs tests/BirthdayApp.Tests via BirthdayApp.sln (Docker must be running)
 dotnet ef migrations add <PascalCaseName> --project src/BirthdayApp
 dotnet ef migrations list --project src/BirthdayApp
