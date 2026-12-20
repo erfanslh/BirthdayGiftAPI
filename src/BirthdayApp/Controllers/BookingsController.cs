@@ -1,6 +1,8 @@
-﻿using BirthdayApp.Services;
+﻿using BirthdayApp.DTO;
+using BirthdayApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Mime;
 using System.Security.Claims;
 
 namespace BirthdayApp.Controllers
@@ -11,6 +13,9 @@ namespace BirthdayApp.Controllers
     [ApiController]
     [Route("api/bookings")]
     [Authorize]
+    // The framework's 401 has no body.
+    [ProducesErrorResponseType(typeof(void))]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public class BookingsController : ControllerBase
     {
         private readonly IWishItemService _services;
@@ -21,6 +26,7 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<MyBookingDTO>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
         public async Task<IActionResult> GetMyBookings()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

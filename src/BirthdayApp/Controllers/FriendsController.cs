@@ -3,6 +3,7 @@ using BirthdayApp.Model;
 using BirthdayApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Mime;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
 
@@ -11,6 +12,9 @@ namespace BirthdayApp.Controllers
     [ApiController]
     [Route("api/friends")]
     [Authorize]
+    // Every error below names its type; the framework's 401 has no body.
+    [ProducesErrorResponseType(typeof(void))]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public class FriendsController : ControllerBase
     {
         
@@ -24,6 +28,10 @@ namespace BirthdayApp.Controllers
 
 
         [HttpPost("requests/{receiverId}")]
+        [ProducesResponseType(typeof(FriendRequestDTO), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> SendRequest(string receiverId)
         {
             var requesterID = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -36,6 +44,10 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpPost("requests/{id}/accept")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> AcceptRequest(int id)
         {
             var findUser = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -48,6 +60,10 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpPost("requests/{id}/reject")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> DeclineRequest(int id)
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -60,6 +76,8 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpDelete("{friendId}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> Unfriend(string friendId)
         {
             var requesterId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -71,6 +89,9 @@ namespace BirthdayApp.Controllers
             return NoContent();
         }
         [HttpDelete("requests/{receiverId}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> UndoRequest(string receiverId)
         {
             var requesterId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -83,6 +104,7 @@ namespace BirthdayApp.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType(typeof(IReadOnlyList<FriendDTO>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
         public async Task<IActionResult> GetAllFriends()
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -96,6 +118,8 @@ namespace BirthdayApp.Controllers
 
         // GET /api/friends/birthdays?days=30
         [HttpGet("birthdays")]
+        [ProducesResponseType(typeof(IReadOnlyList<UpcomingBirthdayDTO>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
         public async Task<IActionResult> GetUpcomingBirthdays([FromQuery] UpcomingBirthdaysQueryDTO query)
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -108,6 +132,7 @@ namespace BirthdayApp.Controllers
         }
         
         [HttpGet("requests")]
+        [ProducesResponseType(typeof(FriendRequestsDTO), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
         public async Task<IActionResult> GetPendingRequests()
         {
             var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
