@@ -85,6 +85,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 //Friendship  -  Repository and Service
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();
+//Upcoming birthdays - scoped like the repository it reads; the clock is shared (tests pass a fixed one)
+builder.Services.AddScoped<IBirthdayService, BirthdayService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 //WishItem - Repository and Service
 builder.Services.AddScoped<IWishItemRepository, WishItemRepository>();

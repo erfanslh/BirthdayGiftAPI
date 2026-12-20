@@ -33,6 +33,7 @@ namespace BirthdayApp.Tests.Integration
             "GET api/bookings",
 
             "GET api/friends",
+            "GET api/friends/birthdays",
             "DELETE api/friends/{friendId}",
             "GET api/friends/{friendId}/wishes",
             "GET api/friends/requests",
