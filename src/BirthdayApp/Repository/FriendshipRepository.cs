@@ -58,6 +58,15 @@ namespace BirthdayApp.Repository
                 .ToListAsync();
         }
 
+        public async Task<IReadOnlyList<Friendship>> GetPendingOrAcceptedWithAsync(string userId, IReadOnlyCollection<string> otherUserIds)
+        {
+            return await _context.Friendships.AsNoTracking()
+                .Where(x => (x.Status == FriendshipStatus.Pending || x.Status == FriendshipStatus.Accepted) &&
+                    ((x.RequesterId == userId && otherUserIds.Contains(x.ReceiverId)) ||
+                     (x.ReceiverId == userId && otherUserIds.Contains(x.RequesterId))))
+                .ToListAsync();
+        }
+
         public async Task<bool> ExistsActiveBetweenAsync(string userId, string otherUserId)
         {
             return await _context.Friendships.AnyAsync(x =>

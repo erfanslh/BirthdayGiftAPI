@@ -45,6 +45,10 @@ namespace BirthdayApp.AutoMapper
                 .ForMember(dest => dest.RemovedByOwner, opt => opt.MapFrom(src => src.DeletedAt != null))
                 .ForMember(dest => dest.UpdatedAfterYouBooked, opt => opt.MapFrom(src => UpdatedAfterBooking(src)));
             CreateMap<ApplicationUser, FriendDTO>();
+            // The relationship comes from the friendships, so UserSearchService sets those two fields.
+            CreateMap<ApplicationUser, UserSearchResultDTO>()
+                .ForMember(dest => dest.Relationship, opt => opt.Ignore())
+                .ForMember(dest => dest.RequestId, opt => opt.Ignore());
             // Requester and Receiver must be loaded; pass the viewer like for FriendWishDTO.
             CreateMap<Friendship, FriendRequestDTO>()
                 .ForMember(dest => dest.RequestId, opt => opt.MapFrom(src => src.Id))

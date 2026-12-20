@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -94,6 +95,9 @@ builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 //Profile - scoped, it uses the scoped UserManager
 builder.Services.AddScoped<IProfileService, ProfileService>();
+//User search - scoped, it uses the per-request DbContext and UserManager
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserSearchService, UserSearchService>();
 //Google sign-in - stateless (Google's library caches Google's public keys itself), so one shared instance
 builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 //Email codes - scoped, they use the per-request DbContext
@@ -171,6 +175,22 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = limit.PermitLimit,
                 Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+                QueueLimit = 0
+            });
+    });
+
+    // User search: a fixed window per signed-in user (search can tell whether an email is registered).
+    // Needs the user, so UseRateLimiter runs after UseAuthentication. Without a user it falls back to the IP.
+    options.AddPolicy(RateLimitOptions.SearchPolicy, httpContext =>
+    {
+        var limit = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            userId is not null ? $"user:{userId}" : $"ip:{httpContext.Connection.RemoteIpAddress}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit.SearchPermitLimit,
+                Window = TimeSpan.FromSeconds(limit.SearchWindowSeconds),
                 QueueLimit = 0
             });
     });
@@ -262,10 +282,12 @@ app.UseHttpsRedirection();
 
 app.UseCors(FrontendCorsPolicy);
 
-// After CORS (a 429 still carries CORS headers) and before authentication (rejected requests cost nothing more).
+app.UseAuthentication();
+
+// After CORS (a 429 still carries CORS headers) and after authentication (the search limit is per user).
+// Before authorization, so a rejected request never reaches a controller.
 app.UseRateLimiter();
 
-app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
