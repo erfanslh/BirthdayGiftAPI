@@ -22,15 +22,17 @@ namespace BirthdayApp.Tests.Integration
         private readonly bool _fakeEmail;
         private readonly int _authPermitLimit;
         private readonly int _authWindowSeconds;
+        private readonly int _searchPermitLimit;
 
-        // The auth rate limit is huge by default, so tests that call auth routes many times never hit it.
+        // The rate limits are huge by default, so tests that call auth or search routes many times never hit them.
         public BirthdayApiFactory(PostgresFixture database, bool fakeEmail = true,
-            int authPermitLimit = 1_000_000, int authWindowSeconds = 60)
+            int authPermitLimit = 1_000_000, int authWindowSeconds = 60, int searchPermitLimit = 1_000_000)
         {
             _connectionString = database.ConnectionString;
             _fakeEmail = fakeEmail;
             _authPermitLimit = authPermitLimit;
             _authWindowSeconds = authWindowSeconds;
+            _searchPermitLimit = searchPermitLimit;
         }
 
         public FakeEmailSender Emails { get; } = new();
@@ -47,6 +49,7 @@ namespace BirthdayApp.Tests.Integration
             builder.UseSetting("Jwt:Audience", "BirthdayApp.Tests");
             builder.UseSetting("RateLimit:PermitLimit", _authPermitLimit.ToString());
             builder.UseSetting("RateLimit:WindowSeconds", _authWindowSeconds.ToString());
+            builder.UseSetting("RateLimit:SearchPermitLimit", _searchPermitLimit.ToString());
             builder.UseSetting("Google:ClientId", "birthdayapp-tests.apps.googleusercontent.com");
             builder.ConfigureTestServices(services => services.AddSingleton<IGoogleTokenValidator>(Google));
             if (_fakeEmail)

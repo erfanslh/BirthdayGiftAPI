@@ -19,6 +19,7 @@ namespace BirthdayApp.Tests.Integration
             "POST api/auth/resend",
             "POST api/auth/google",
             "GET api/auth/me",
+            "GET api/users",
             "PUT api/users/me/profile",
 
             "GET api/wishes",

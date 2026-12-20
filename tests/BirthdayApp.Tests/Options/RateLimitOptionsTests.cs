@@ -40,6 +40,28 @@ namespace BirthdayApp.Tests.Options
             Validate(options).Failed.Should().BeTrue();
         }
 
+        [Theory]
+        [InlineData(0, 60)]
+        [InlineData(30, 0)]
+        [InlineData(-1, 60)]
+        public void Non_positive_search_limit_or_window_fails(int permitLimit, int windowSeconds)
+        {
+            var options = ValidOptions();
+            options.SearchPermitLimit = permitLimit;
+            options.SearchWindowSeconds = windowSeconds;
+
+            Validate(options).Failed.Should().BeTrue();
+        }
+
+        [Fact]
+        public void Search_defaults_are_thirty_requests_per_minute()
+        {
+            var options = new RateLimitOptions();
+
+            options.SearchPermitLimit.Should().Be(30);
+            options.SearchWindowSeconds.Should().Be(60);
+        }
+
         [Fact]
         public void Defaults_are_ten_requests_per_minute()
         {
