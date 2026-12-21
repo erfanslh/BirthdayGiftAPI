@@ -23,5 +23,31 @@ services:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
+  # The API in a container. Opt-in, so `docker compose up -d` still starts only db + mailpit:
+  #   docker compose --profile api up -d --build                 (Swagger: http://localhost:8080/swagger)
+  #   docker compose --profile api run --rm api seed             (demo data, see Seed/DemoDataSeeder.cs)
+  # Inside compose the other services are reached by name (db, mailpit), not localhost.
+  # Missing values stay empty here and the API refuses to start with a clear error (docker compose logs api).
+  api:
+    build: .
+    profiles: ["api"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "${API_PORT:-8080}:8080"
+    environment:
+      # Local use: Swagger on, demo seed allowed. A real deployment sets Production and its own values.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:-}
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      AutoMapper__LicenseKey: ${AUTOMAPPER_LICENSE_KEY:-}
+
 volumes:
   pgdata:

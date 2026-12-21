@@ -37,6 +37,7 @@ Run from the repository root:
 
 ```bash
 docker compose up -d                                              # start PostgreSQL + Mailpit (needs .env, copy from .env.example)
+docker compose --profile api up -d --build                        # also the API in a container (needs JWT_KEY, GOOGLE_CLIENT_ID in .env), http://localhost:8080
 dotnet build                                                      # builds BirthdayApp.sln
 dotnet run --project src/BirthdayApp                              # Swagger at /swagger
 dotnet run --project src/BirthdayApp -- seed                      # Development only: add demo users (see Seed/DemoDataSeeder.cs), then exit
