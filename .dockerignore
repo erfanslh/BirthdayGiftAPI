@@ -1,0 +1,14 @@
+# Keep the build context small and secret-free: only src/BirthdayApp is needed.
+.env
+.git
+.github
+.vs
+.vscode
+.idea
+**/bin
+**/obj
+tests
+openapi
+TestResults
+*.user
+*.log
