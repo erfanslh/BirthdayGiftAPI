@@ -1,13 +1,13 @@
 # Birthday Gift API
 
 [![CI](https://github.com/erfanslh/BirthdayGiftAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/erfanslh/BirthdayGiftAPI/actions/workflows/ci.yml)
-![.NET 8](https://img.shields.io/badge/.NET-8-512BD4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)
 
 Backend for a birthday wishlist app. Users keep a wishlist, friends see it and book a gift so the same gift isn't
 bought twice. The owner of a wish never finds out whether it is booked.
 
-ASP.NET Core 8, EF Core 9, PostgreSQL, ASP.NET Core Identity with JWT, FluentValidation, AutoMapper, MailKit.
+ASP.NET Core 10, EF Core 10, PostgreSQL, ASP.NET Core Identity with JWT, FluentValidation, AutoMapper, MailKit.
 Tested with xUnit, Testcontainers and `WebApplicationFactory`.
 
 ## Try it with Docker
@@ -40,7 +40,7 @@ Alice has friends, pending requests, upcoming birthdays and bookings. Other demo
 
 ## Run locally
 
-Requires the .NET 8 SDK and Docker.
+Requires the .NET 10 SDK (version pinned in `global.json`) and Docker.
 
 ```bash
 docker compose up -d     # PostgreSQL and Mailpit only
