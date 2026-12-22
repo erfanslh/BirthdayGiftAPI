@@ -1,5 +1,5 @@
 {
-  "openapi": "3.0.1",
+  "openapi": "3.0.4",
   "info": {
     "title": "Birthday APP",
     "version": "v1"
@@ -1701,6 +1701,23 @@
   "security": [
     {
       "Bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Bookings"
+    },
+    {
+      "name": "Friends"
+    },
+    {
+      "name": "Users"
+    },
+    {
+      "name": "Wishes"
     }
   ]
 }
