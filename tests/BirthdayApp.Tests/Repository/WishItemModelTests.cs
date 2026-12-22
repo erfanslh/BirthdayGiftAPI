@@ -28,7 +28,7 @@ namespace BirthdayApp.Tests.Repository
         {
             await using var db = _database.CreateDbContext();
 
-            db.Model.FindEntityType(typeof(WishItem))!.GetQueryFilter().Should().NotBeNull();
+            db.Model.FindEntityType(typeof(WishItem))!.GetDeclaredQueryFilters().Should().NotBeEmpty();
         }
     }
 }

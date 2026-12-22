@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System;
 using System.Security.Claims;
 using System.Text;
@@ -45,7 +46,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new() { Title = "Birthday APP", Version = "v1" });
 
-    options.MapType<DateOnly>(() => new Microsoft.OpenApi.Models.OpenApiSchema { Type = "string", Format = "date" });
+    options.MapType<DateOnly>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "date" });
 
     // Use C#'s nullable annotations: `string` is required and not nullable, `string?` is optional and nullable,
     // so generated clients (any language) get exact types.
@@ -54,27 +55,17 @@ builder.Services.AddSwaggerGen(options =>
     // ?query=&page= like the JSON bodies (binding ignores case, but generated clients copy the spec's names).
     options.DescribeAllParametersInCamelCase();
 
-    options.AddSecurityDefinition("Bearer", new()
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
         Description = "Paste your JWT token only (without the 'Bearer ' prefix).",
     });
 
-    options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-        new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-        {
-            Reference= new Microsoft.OpenApi.Models.OpenApiReference
-            {
-                Type= Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                Id = "Bearer"
-            }
-        },
-        new string []{ }
-        }
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 #endregion
